@@ -1,0 +1,39 @@
+{
+  "name": "@zentao-bugfix/debug-api",
+  "version": "0.1.1",
+  "description": "Local debug HTTP API for ZenTao MCP development",
+  "type": "module",
+  "bin": {
+    "zentao-bugfix-debug": "./bin/zentao-bugfix-debug.js"
+  },
+  "main": "./dist/debug-server.js",
+  "types": "./dist/debug-server.d.ts",
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "start": "node dist/debug-server.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "zentao",
+    "debug",
+    "api"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@zentao-bugfix/zentao-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.2",
+    "tsup": "^8.5.0",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.6"
+  }
+}

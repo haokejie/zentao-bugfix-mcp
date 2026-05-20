@@ -1,0 +1,4 @@
+interface:
+  display_name: "ZenTao Fix Bug"
+  short_description: "Use ZenTao MCP tools to read, fix, verify, and write back bugs."
+  default_prompt: "Use $zentao-fix-bug to fix a ZenTao bug with the zentao_* MCP tools and the safe read-first workflow."

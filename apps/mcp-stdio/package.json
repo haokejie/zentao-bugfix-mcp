@@ -1,0 +1,45 @@
+{
+  "name": "zentao-bugfix-mcp",
+  "version": "0.1.1",
+  "description": "stdio MCP server for ZenTao REST v1 and bugfix workflows",
+  "type": "module",
+  "bin": {
+    "zentao-bugfix-mcp": "./bin/zentao-bugfix-mcp.js"
+  },
+  "main": "./dist/main.js",
+  "types": "./dist/main.d.ts",
+  "files": [
+    "bin/zentao-bugfix-mcp.js",
+    "dist",
+    ".env.example",
+    "README.md",
+    "README.en.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node bin/smoke-list-tools.mjs",
+    "prepack": "pnpm build && pnpm smoke",
+    "prepublishOnly": "pnpm build && pnpm smoke"
+  },
+  "keywords": [
+    "mcp",
+    "zentao",
+    "bugfix",
+    "model-context-protocol"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.1",
+    "@zentao-bugfix/mcp-tools": "workspace:*",
+    "@zentao-bugfix/zentao-core": "workspace:*",
+    "@types/node": "^25.5.2",
+    "tsup": "^8.5.0",
+    "typescript": "^6.0.2"
+  }
+}

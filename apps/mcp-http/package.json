@@ -1,0 +1,45 @@
+{
+  "name": "@zentao-bugfix/mcp-http",
+  "version": "0.1.1",
+  "description": "Streamable HTTP MCP server and admin API for ZenTao",
+  "type": "module",
+  "bin": {
+    "zentao-bugfix-mcp-http": "./bin/zentao-bugfix-mcp-http.js"
+  },
+  "main": "./dist/main.js",
+  "types": "./dist/main.d.ts",
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node bin/smoke-http-tools.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "zentao",
+    "streamable-http"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.2.0",
+    "@fastify/static": "^9.1.3",
+    "@modelcontextprotocol/sdk": "^1.25.1",
+    "@zentao-bugfix/mcp-tools": "workspace:*",
+    "@zentao-bugfix/zentao-core": "workspace:*",
+    "fastify": "^5.8.5"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.2",
+    "tsup": "^8.5.0",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.6"
+  }
+}

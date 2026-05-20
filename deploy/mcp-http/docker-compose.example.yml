@@ -1,0 +1,26 @@
+services:
+  zentao-mcp-http:
+    image: zentao-mcp-http:local
+    build:
+      context: ../..
+      dockerfile: deploy/mcp-http/Dockerfile
+    ports:
+      - "4333:4333"
+    environment:
+      ZENTAO_MCP_HTTP_HOST: "0.0.0.0"
+      ZENTAO_MCP_HTTP_PORT: "4333"
+      ZENTAO_MCP_HTTP_AUTH_TOKEN: "change-me-mcp-token"
+      ZENTAO_MCP_ALLOWED_ORIGINS: "*"
+      ZENTAO_ADMIN_PASSWORD: "change-me-admin-password"
+      ZENTAO_CONFIG_SECRET: "change-me-config-secret"
+      ZENTAO_DATA_DIR: "/data"
+      ZENTAO_BASE_URL: "http://<zentao-host>"
+      ZENTAO_ACCOUNT: "<zentao-account>"
+      ZENTAO_PASSWORD: "<zentao-password>"
+      ZENTAO_ALLOW_ALL_REST_WRITE: "false"
+    volumes:
+      - zentao-mcp-data:/data
+    restart: unless-stopped
+
+volumes:
+  zentao-mcp-data:

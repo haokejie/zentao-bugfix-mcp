@@ -1,0 +1,25 @@
+{
+  "name": "@zentao-bugfix/zentao-fix-bug-skill",
+  "version": "0.1.1",
+  "description": "Codex skill package and workflow guide source for ZenTao Bug fixing",
+  "private": true,
+  "type": "module",
+  "files": [
+    "SKILL.md",
+    "agents",
+    "references"
+  ],
+  "scripts": {
+    "build": "node scripts/build-guide-data.mjs",
+    "typecheck": "node scripts/build-guide-data.mjs --check"
+  },
+  "keywords": [
+    "codex-skill",
+    "zentao",
+    "bugfix"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
