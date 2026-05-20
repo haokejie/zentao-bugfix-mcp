@@ -1,8 +1,17 @@
 {
   "name": "zentao-bugfix-mcp",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "description": "stdio MCP server for ZenTao REST v1 and bugfix workflows",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/haokejie/zentao-bugfix-mcp.git",
+    "directory": "apps/mcp-stdio"
+  },
+  "bugs": {
+    "url": "https://github.com/haokejie/zentao-bugfix-mcp/issues"
+  },
+  "homepage": "https://github.com/haokejie/zentao-bugfix-mcp#readme",
   "bin": {
     "zentao-bugfix-mcp": "./bin/zentao-bugfix-mcp.js"
   },

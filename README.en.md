@@ -191,19 +191,19 @@ pnpm pack:stdio
 `pnpm pack:stdio` runs the stdio package `prepack` hook, builds the package, runs smoke, and writes the tarball to:
 
 ```text
-release/zentao-bugfix-mcp-0.1.1.tgz
+release/zentao-bugfix-mcp-0.1.3.tgz
 ```
 
 Run a publish dry-run first:
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.1.tgz --dry-run
+npm publish ./release/zentao-bugfix-mcp-0.1.3.tgz --dry-run
 ```
 
 Then publish:
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.1.tgz
+npm publish ./release/zentao-bugfix-mcp-0.1.3.tgz
 ```
 
 Verify after publishing:
@@ -269,7 +269,7 @@ The example above disables real non-GET calls through `zentao_call_api` by defau
 If the package has not been published to npm yet, install the local release package first:
 
 ```bash
-npm install -g /Users/zoujunkun/study/zentao-bugfix-mcp/release/zentao-bugfix-mcp-0.1.1.tgz
+npm install -g /Users/zoujunkun/study/zentao-bugfix-mcp/release/zentao-bugfix-mcp-0.1.3.tgz
 ```
 
 During local source development, you can point directly to the CLI in the repository. Build it first:

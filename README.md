@@ -191,19 +191,19 @@ pnpm pack:stdio
 `pnpm pack:stdio` 会自动执行 stdio 包的 `prepack`，先构建并运行 smoke，再把 tarball 输出到：
 
 ```text
-release/zentao-bugfix-mcp-0.1.1.tgz
+release/zentao-bugfix-mcp-0.1.3.tgz
 ```
 
 正式发布前建议先 dry-run：
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.1.tgz --dry-run
+npm publish ./release/zentao-bugfix-mcp-0.1.3.tgz --dry-run
 ```
 
 确认无误后发布：
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.1.tgz
+npm publish ./release/zentao-bugfix-mcp-0.1.3.tgz
 ```
 
 发布后验证：
@@ -269,7 +269,7 @@ AI 客户端配置，全局安装后可直接调用 bin：
 如果还没有发布到 npm，也可以先安装本地 release 包：
 
 ```bash
-npm install -g /Users/zoujunkun/study/zentao-bugfix-mcp/release/zentao-bugfix-mcp-0.1.1.tgz
+npm install -g /Users/zoujunkun/study/zentao-bugfix-mcp/release/zentao-bugfix-mcp-0.1.3.tgz
 ```
 
 本地源码开发时可以直接指向仓库内 CLI，使用前先执行：

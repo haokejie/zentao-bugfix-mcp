@@ -92,7 +92,7 @@ pnpm pack:stdio
 内部 npm 仓库或公网 npm 发布时，在确认包名、registry 和权限后执行：
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.1.tgz
+npm publish ./release/zentao-bugfix-mcp-0.1.3.tgz
 ```
 
 也可以直接发布 workspace 包目录，发布前会触发 `prepublishOnly`：
