@@ -7,6 +7,7 @@ const HttpMethodSchema = z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 const JsonObjectSchema = z.record(z.string(), z.unknown())
 const WorkflowGuideTopicSchema = z.enum(WORKFLOW_GUIDE_TOPIC_IDS)
 const MyWorkModeSchema = z.enum(['bug', 'task', 'story', 'todo', 'issue', 'risk', 'meeting'])
+const BugResolutionSchema = z.enum(['fixed', 'duplicate', 'wontfix', 'postponed', 'external', 'bydesign', 'notrepro'])
 
 export type ToolCallLogEvent = {
   toolName: string
@@ -229,6 +230,53 @@ export function registerTools(server: McpServer, service: ZentaoServiceApi, opti
       source: 'zentao-rest-v1'
     },
     async (args) => service.addBugComment(args),
+    options
+  )
+
+  registerSafeTool(
+    server,
+    'zentao_confirm_bug',
+    {
+      title: 'Confirm ZenTao bug',
+      description: '确认 Bug。默认 dry-run；真实写入需要 ZENTAO_ALLOW_CONFIRM_BUG=true。',
+      inputSchema: {
+        bugId: z.number().int().positive(),
+        assignedTo: z.string().min(1).optional(),
+        mailto: z.union([z.string(), z.array(z.string())]).optional(),
+        comment: z.string().optional(),
+        pri: z.union([z.string(), z.number()]).optional(),
+        type: z.string().min(1).optional(),
+        status: z.string().min(1).optional(),
+        deadline: z.string().min(1).optional(),
+        dryRun: z.boolean().optional().default(true)
+      },
+      source: 'zentao-rest-v1'
+    },
+    async (args) => service.confirmBug(args),
+    options
+  )
+
+  registerSafeTool(
+    server,
+    'zentao_resolve_bug',
+    {
+      title: 'Resolve ZenTao bug',
+      description: '解决 Bug。默认 dry-run；真实写入需要 ZENTAO_ALLOW_RESOLVE_BUG=true，并要求 comment 与 verificationResult。',
+      inputSchema: {
+        bugId: z.number().int().positive(),
+        resolution: BugResolutionSchema,
+        resolvedBuild: z.union([z.string(), z.number()]).optional(),
+        resolvedDate: z.string().min(1).optional(),
+        duplicateBug: z.number().int().positive().optional(),
+        assignedTo: z.string().min(1).optional(),
+        uid: z.string().min(1).optional(),
+        comment: z.string().min(1),
+        verificationResult: z.string().min(1),
+        dryRun: z.boolean().optional().default(true)
+      },
+      source: 'zentao-rest-v1'
+    },
+    async (args) => service.resolveBug(args),
     options
   )
 }

@@ -15,6 +15,7 @@ function testConfig(overrides: Partial<ZentaoConfig> = {}): ZentaoConfig {
     allowedExecutions: undefined,
     allowWriteComment: false,
     allowAssignBug: false,
+    allowConfirmBug: false,
     allowResolveBug: false,
     allowCloseBug: false,
     allowAllRestWrite: false,
@@ -120,6 +121,150 @@ describe('ZentaoService.callApi', () => {
       path: '/products/:id/bugs',
       pathParams: { id: 1 }
     })).rejects.toMatchObject({ code: 'API_METHOD_NOT_ALLOWED' })
+  })
+})
+
+describe('ZentaoService.confirmBug', () => {
+  it('returns request details for dry-run calls without executing HTTP', async () => {
+    const client = new FakeClient(testConfig())
+    const service = new ZentaoService(client, testConfig())
+
+    const result = await service.confirmBug({
+      bugId: 12,
+      assignedTo: 'admin',
+      comment: 'confirm from mcp',
+      dryRun: true
+    })
+
+    expect(client.requests).toHaveLength(0)
+    expect(result).toMatchObject({
+      dryRun: true,
+      request: {
+        method: 'POST',
+        path: '/api.php/v1/bugs/12/confirm',
+        pathParams: { id: 12 },
+        body: {
+          assignedTo: 'admin',
+          comment: 'confirm from mcp'
+        }
+      }
+    })
+  })
+
+  it('blocks real confirm calls when the action switch is disabled', async () => {
+    const config = testConfig({ allowConfirmBug: false })
+    const service = new ZentaoService(new FakeClient(config), config)
+
+    await expect(service.confirmBug({
+      bugId: 12,
+      comment: 'confirm from mcp',
+      dryRun: false
+    })).rejects.toMatchObject({ code: 'ZENTAO_CONFIRM_BUG_DISABLED' })
+  })
+
+  it('executes real confirm calls when the action switch is enabled', async () => {
+    const config = testConfig({ allowConfirmBug: true })
+    const client = new FakeClient(config)
+    const service = new ZentaoService(client, config)
+
+    await service.confirmBug({
+      bugId: 12,
+      comment: 'confirm from mcp',
+      dryRun: false
+    })
+
+    expect(client.requests).toHaveLength(1)
+    expect(client.requests[0]).toMatchObject({
+      method: 'POST',
+      path: '/bugs/12/confirm',
+      body: { comment: 'confirm from mcp' }
+    })
+  })
+})
+
+describe('ZentaoService.resolveBug', () => {
+  it('requires resolvedBuild when resolving as fixed', async () => {
+    const config = testConfig()
+    const service = new ZentaoService(new FakeClient(config), config)
+
+    await expect(service.resolveBug({
+      bugId: 12,
+      resolution: 'fixed',
+      comment: 'fixed',
+      verificationResult: 'pnpm typecheck passed',
+      dryRun: true
+    })).rejects.toMatchObject({ code: 'ZENTAO_RESOLVE_BUILD_REQUIRED' })
+  })
+
+  it('requires duplicateBug when resolving as duplicate', async () => {
+    const config = testConfig()
+    const service = new ZentaoService(new FakeClient(config), config)
+
+    await expect(service.resolveBug({
+      bugId: 12,
+      resolution: 'duplicate',
+      comment: 'duplicate',
+      verificationResult: 'checked same issue',
+      dryRun: true
+    })).rejects.toMatchObject({ code: 'ZENTAO_DUPLICATE_BUG_REQUIRED' })
+  })
+
+  it('requires verification result before resolving', async () => {
+    const config = testConfig()
+    const service = new ZentaoService(new FakeClient(config), config)
+
+    await expect(service.resolveBug({
+      bugId: 12,
+      resolution: 'wontfix',
+      comment: 'not reproducible in current scope',
+      verificationResult: '',
+      dryRun: true
+    })).rejects.toMatchObject({ code: 'ZENTAO_VERIFICATION_REQUIRED' })
+  })
+
+  it('returns request details for dry-run calls without executing HTTP', async () => {
+    const client = new FakeClient(testConfig())
+    const service = new ZentaoService(client, testConfig())
+
+    const result = await service.resolveBug({
+      bugId: 12,
+      resolution: 'fixed',
+      resolvedBuild: 'trunk',
+      assignedTo: 'admin',
+      comment: 'fixed null guard',
+      verificationResult: 'pnpm typecheck passed',
+      dryRun: true
+    })
+
+    expect(client.requests).toHaveLength(0)
+    expect(result).toMatchObject({
+      dryRun: true,
+      request: {
+        method: 'POST',
+        path: '/api.php/v1/bugs/12/resolve',
+        pathParams: { id: 12 },
+        body: {
+          resolution: 'fixed',
+          resolvedBuild: 'trunk',
+          assignedTo: 'admin',
+          comment: 'fixed null guard\n\nVerification:\npnpm typecheck passed'
+        }
+      }
+    })
+  })
+
+  it('blocks real resolve calls when the action switch is disabled', async () => {
+    const config = testConfig({ allowResolveBug: false })
+    const service = new ZentaoService(new FakeClient(config), config)
+
+    await expect(service.resolveBug({
+      bugId: 12,
+      resolution: 'fixed',
+      resolvedBuild: 'trunk',
+      comment: 'fixed null guard',
+      verificationResult: 'pnpm typecheck passed',
+      dryRun: false
+    })).rejects.toMatchObject({ code: 'ZENTAO_RESOLVE_BUG_DISABLED' })
   })
 })
 

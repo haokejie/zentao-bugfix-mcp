@@ -1,6 +1,6 @@
 {
   "name": "@zentao-bugfix/zentao-core",
-  "version": "0.1.1",
+  "version": "0.1.4",
   "description": "Shared ZenTao REST v1 client, catalog and service layer for zentao-bugfix MCP apps",
   "type": "module",
   "main": "./dist/index.js",

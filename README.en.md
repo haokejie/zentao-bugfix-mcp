@@ -39,6 +39,8 @@ Registered MCP tools:
 | `zentao_get_bug` | Read a single Bug detail | Read-only |
 | `zentao_download_file` | Download ZenTao attachments into a temporary directory | Read-only |
 | `zentao_add_bug_comment` | Prepare Bug comment write-back; currently dry-run by default | Writes require a switch |
+| `zentao_confirm_bug` | Confirm a Bug through the REST v1 confirm action | Dry-run by default; real writes require a switch |
+| `zentao_resolve_bug` | Resolve a Bug through the REST v1 resolve action | Dry-run by default; real writes require a switch |
 
 Notes:
 
@@ -46,6 +48,7 @@ Notes:
 - `zentao_get_workflow_guide` lets clients that only install the MCP load workflow, API catalog usage, Bug, attachment, and write operation rules on demand.
 - `zentao_list_my_work` uses REST v1 `/user?fields=...` and does not require a product, project, or execution ID; `zentao_list_bugs` is still used for Bug lists with explicit scopes.
 - `dryRun=true` always returns only a request summary and never calls ZenTao write APIs.
+- `zentao_confirm_bug` requires `ZENTAO_ALLOW_CONFIRM_BUG=true` for real writes; `zentao_resolve_bug` requires `ZENTAO_ALLOW_RESOLVE_BUG=true`.
 - Controlled internal testing can set `ZENTAO_ALLOW_ALL_REST_WRITE=true` in a local `.env` to execute real POST/PUT/DELETE requests; committed examples keep it disabled by default.
 - `/comments` currently has no entry in the REST v1 catalog, so standalone comments stay in dry-run mode and do not use a legacy fallback.
 - Attachments are written only into `ZENTAO_ATTACHMENT_DIR`, which defaults to `/tmp/zentao-bugfix-mcp`.
@@ -151,6 +154,7 @@ ZENTAO_ALLOWED_EXECUTIONS=""
 
 ZENTAO_ALLOW_WRITE_COMMENT="false"
 ZENTAO_ALLOW_ASSIGN_BUG="false"
+ZENTAO_ALLOW_CONFIRM_BUG="false"
 ZENTAO_ALLOW_RESOLVE_BUG="false"
 ZENTAO_ALLOW_CLOSE_BUG="false"
 ZENTAO_ALLOW_ALL_REST_WRITE="false"
@@ -191,19 +195,19 @@ pnpm pack:stdio
 `pnpm pack:stdio` runs the stdio package `prepack` hook, builds the package, runs smoke, and writes the tarball to:
 
 ```text
-release/zentao-bugfix-mcp-0.1.3.tgz
+release/zentao-bugfix-mcp-0.1.4.tgz
 ```
 
 Run a publish dry-run first:
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.3.tgz --dry-run
+npm publish ./release/zentao-bugfix-mcp-0.1.4.tgz --dry-run
 ```
 
 Then publish:
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.3.tgz
+npm publish ./release/zentao-bugfix-mcp-0.1.4.tgz
 ```
 
 Verify after publishing:
@@ -269,7 +273,7 @@ The example above disables real non-GET calls through `zentao_call_api` by defau
 If the package has not been published to npm yet, install the local release package first:
 
 ```bash
-npm install -g /Users/zoujunkun/study/zentao-bugfix-mcp/release/zentao-bugfix-mcp-0.1.3.tgz
+npm install -g /Users/zoujunkun/study/zentao-bugfix-mcp/release/zentao-bugfix-mcp-0.1.4.tgz
 ```
 
 During local source development, you can point directly to the CLI in the repository. Build it first:

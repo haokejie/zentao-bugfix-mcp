@@ -17,6 +17,11 @@ export type StoredConfig = {
   allowedProducts?: string | number[]
   allowedProjects?: string | number[]
   allowedExecutions?: string | number[]
+  allowWriteComment?: boolean
+  allowAssignBug?: boolean
+  allowConfirmBug?: boolean
+  allowResolveBug?: boolean
+  allowCloseBug?: boolean
   attachmentDir?: string
   requestTimeoutMs?: number
 }

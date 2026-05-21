@@ -92,7 +92,7 @@ pnpm pack:stdio
 内部 npm 仓库或公网 npm 发布时，在确认包名、registry 和权限后执行：
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.3.tgz
+npm publish ./release/zentao-bugfix-mcp-0.1.4.tgz
 ```
 
 也可以直接发布 workspace 包目录，发布前会触发 `prepublishOnly`：
@@ -218,15 +218,15 @@ pnpm docker:pack:mcp-http:x86
 docker buildx build \
   --platform linux/amd64 \
   -f deploy/mcp-http/Dockerfile \
-  -t zentao-mcp-http:0.1.1-amd64 \
-  --output type=docker,dest=dist-docker/zentao-mcp-http-0.1.1-amd64.tar \
+  -t zentao-mcp-http:0.1.4-amd64 \
+  --output type=docker,dest=dist-docker/zentao-mcp-http-0.1.4-amd64.tar \
   .
 ```
 
 在目标机器导入：
 
 ```bash
-docker load -i dist-docker/zentao-mcp-http-0.1.1-amd64.tar
+docker load -i dist-docker/zentao-mcp-http-0.1.4-amd64.tar
 ```
 
 如果只想构建 x86/amd64 并加载到本地 Docker，不导出 tar：

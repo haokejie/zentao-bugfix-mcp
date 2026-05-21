@@ -21,7 +21,7 @@ Use the `zentao_*` MCP tools as the source of ZenTao truth, then perform code ch
 ## Hard Rules
 
 - Process one Bug at a time unless the user explicitly asks for triage.
-- Prefer scenario tools before generic REST calls: `zentao_get_bug`, `zentao_list_my_work`, `zentao_list_bugs`, and `zentao_download_file`.
+- Prefer scenario tools before generic REST calls: `zentao_get_bug`, `zentao_list_my_work`, `zentao_list_bugs`, `zentao_download_file`, `zentao_confirm_bug`, and `zentao_resolve_bug`.
 - When the user asks for current-user work or Bug lists without product/project/execution scope, call `zentao_list_my_work` first; it defaults to assigned Bugs and does not need a product ID.
 - Use `zentao_search_api` before any unfamiliar `zentao_call_api` route.
 - Pass catalog template paths to `zentao_call_api`, such as `/bugs/:id`; put concrete IDs in `pathParams`.

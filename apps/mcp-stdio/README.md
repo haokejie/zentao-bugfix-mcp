@@ -16,7 +16,7 @@ Use this package when an AI coding agent needs to read ZenTao Bugs, inspect sour
 
 ## 能力概览
 
-- stdio Server 当前注册 9 个 MCP tools。
+- stdio Server 当前注册 11 个 MCP tools。
 - 从禅道 22.1 源码 catalog 出 142 条 REST v1 route。
 - 其中 135 条已实现 REST v1 route 可通过 `zentao_call_api` 调用。
 - 7 条 route 明确标记为缺 entry，调用时返回 `API_ROUTE_NOT_IMPLEMENTED`。
@@ -37,6 +37,8 @@ Use this package when an AI coding agent needs to read ZenTao Bugs, inspect sour
 | `zentao_get_bug` | 读取单个 Bug 详情，返回归一化摘要和原始响应。 | 只读 |
 | `zentao_download_file` | 下载禅道附件到 `ZENTAO_ATTACHMENT_DIR`。 | 文件写入限制在附件目录 |
 | `zentao_add_bug_comment` | 准备 Bug 评论回写。当前 REST v1 catalog 中没有 `/comments` entry，因此保持 dry-run。 | 默认 dry-run |
+| `zentao_confirm_bug` | 通过 `POST /bugs/:id/confirm` 确认 Bug。 | 默认 dry-run；真实写入需要 `ZENTAO_ALLOW_CONFIRM_BUG=true` |
+| `zentao_resolve_bug` | 通过 `POST /bugs/:id/resolve` 解决 Bug。 | 默认 dry-run；真实写入需要 `ZENTAO_ALLOW_RESOLVE_BUG=true` |
 
 ## 架构设计
 
@@ -177,6 +179,8 @@ pnpm --filter zentao-bugfix-mcp start
 | `ZENTAO_ALLOWED_PRODUCTS` | 否 | 可选的产品维度读取白名单，逗号分隔。 |
 | `ZENTAO_ALLOWED_PROJECTS` | 否 | 可选的项目维度读取白名单，逗号分隔。 |
 | `ZENTAO_ALLOWED_EXECUTIONS` | 否 | 可选的执行维度读取白名单，逗号分隔。 |
+| `ZENTAO_ALLOW_CONFIRM_BUG` | 否 | 允许 `zentao_confirm_bug` 执行真实确认。 |
+| `ZENTAO_ALLOW_RESOLVE_BUG` | 否 | 允许 `zentao_resolve_bug` 执行真实解决。 |
 | `ZENTAO_ALLOW_ALL_REST_WRITE` | 否 | 允许 `zentao_call_api` 执行真实非 GET 调用。 |
 | `ZENTAO_ATTACHMENT_DIR` | 否 | 附件下载目录，默认 `/tmp/zentao-bugfix-mcp`。 |
 
@@ -195,6 +199,7 @@ pnpm --filter zentao-bugfix-mcp start
 - 默认允许 `GET` 调用。
 - 认证用 `POST /tokens` 默认允许。
 - 其他 `POST`、`PUT`、`PATCH`、`DELETE` 需要 `ZENTAO_ALLOW_ALL_REST_WRITE=true`。
+- 场景写工具使用独立开关，例如 `ZENTAO_ALLOW_CONFIRM_BUG` 和 `ZENTAO_ALLOW_RESOLVE_BUG`。
 - `dryRun=true` 只返回准备好的请求，不执行写入。
 - 缺 entry 的 catalog route 返回 `API_ROUTE_NOT_IMPLEMENTED`，Server 不会静默退回 legacy endpoint。
 - 附件下载限制在 `ZENTAO_ATTACHMENT_DIR`。

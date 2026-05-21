@@ -3,12 +3,14 @@ import { RuntimeConfigStore } from './config-store.js'
 import type {
   AddBugCommentOptions,
   CallApiOptions,
+  ConfirmBugOptions,
   DownloadFileOptions,
   GetBugOptions,
   GetWorkflowGuideOptions,
   HealthCheckOptions,
   ListBugsOptions,
   ListMyWorkOptions,
+  ResolveBugOptions,
   SearchApiOptions,
   ZentaoServiceApi
 } from './services/zentao-service.js'
@@ -72,6 +74,14 @@ export class ReloadableZentaoRuntime implements ZentaoServiceApi {
 
   async addBugComment(options: AddBugCommentOptions) {
     return this.service.addBugComment(options)
+  }
+
+  async confirmBug(options: ConfirmBugOptions) {
+    return this.service.confirmBug(options)
+  }
+
+  async resolveBug(options: ResolveBugOptions) {
+    return this.service.resolveBug(options)
   }
 }
 

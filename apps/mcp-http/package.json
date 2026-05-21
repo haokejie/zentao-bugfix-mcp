@@ -1,6 +1,6 @@
 {
   "name": "@zentao-bugfix/mcp-http",
-  "version": "0.1.1",
+  "version": "0.1.4",
   "description": "Streamable HTTP MCP server and admin API for ZenTao",
   "type": "module",
   "bin": {

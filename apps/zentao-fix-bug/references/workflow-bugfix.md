@@ -15,7 +15,7 @@ Use this flow when the user provides a ZenTao Bug ID, asks to fix a ZenTao defec
 7. Locate and modify the target business repository. Do not modify the ZenTao source checkout unless the Bug is explicitly about this MCP project.
 8. Run targeted tests or reproduction checks first. Run broader typecheck/build/test commands when the touched area is shared or user-facing.
 9. Prepare a writeback report with Bug ID, repository path, branch, changes, verification, and risks.
-10. Write to ZenTao only if the user asks and the relevant safety rules allow it.
+10. Write to ZenTao only if the user asks and the relevant safety rules allow it. Prefer `zentao_resolve_bug` for resolving after verification and `zentao_confirm_bug` for explicit confirmation.
 
 ## Listing Bugs Without a Product Scope
 

@@ -8,6 +8,8 @@
 - `zentao_get_bug`: read one Bug and return normalized `summary` plus raw ZenTao fields.
 - `zentao_download_file`: download or expose a Bug attachment. stdio returns `localPath`; HTTP MCP returns a short-lived signed URL.
 - `zentao_add_bug_comment`: prepare a standalone Bug comment dry-run. Current REST v1 `/comments` lacks an entry, so this tool must not be treated as a real comment writer.
+- `zentao_confirm_bug`: confirm a Bug through the REST v1 confirm action. It defaults to dry-run and needs `ZENTAO_ALLOW_CONFIRM_BUG=true` for real writes.
+- `zentao_resolve_bug`: resolve a Bug through the REST v1 resolve action. It defaults to dry-run, requires verification text, and needs `ZENTAO_ALLOW_RESOLVE_BUG=true` for real writes.
 
 ## Catalog Tools
 

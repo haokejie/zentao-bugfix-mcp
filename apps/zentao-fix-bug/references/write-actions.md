@@ -14,14 +14,15 @@ ZenTao writes are opt-in. Do not assign, resolve, close, delete, or update a Bug
 
 ## Switches
 
-- Generic non-GET REST execution requires `ZENTAO_ALLOW_ALL_REST_WRITE=true`.
-- Scenario write tools may also require action-specific switches.
+- Generic non-GET REST execution through `zentao_call_api` requires `ZENTAO_ALLOW_ALL_REST_WRITE=true`.
+- Scenario write tools use action-specific switches, such as `ZENTAO_ALLOW_CONFIRM_BUG=true` and `ZENTAO_ALLOW_RESOLVE_BUG=true`.
 - `zentao_add_bug_comment` is dry-run only in the current catalog because `/comments` has no entry.
 
 ## Bug State Changes
 
 - Assign only when the user provides or approves the assignee.
-- Resolve only after a code fix and verification result exist.
+- Confirm only when the user explicitly asks to mark the Bug confirmed.
+- Resolve only after a code fix and verification result exist; prefer `zentao_resolve_bug` so the verification is included in the action comment.
 - Close only when the user explicitly asks and project policy permits closing from the Agent.
 - Include `comment` in action body only when the catalog method exposes it.
 

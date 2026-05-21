@@ -117,6 +117,7 @@ describe('MCP Fastify HTTP server', () => {
         baseUrl: 'http://zentao.test',
         account: 'admin',
         password: 'secret',
+        allowConfirmBug: true,
         allowAllRestWrite: true
       })
     })
@@ -139,7 +140,8 @@ describe('MCP Fastify HTTP server', () => {
       baseUrl: 'http://zentao.test',
       account: 'admin',
       passwordConfigured: true,
-      allowAllRestWrite: true
+      allowAllRestWrite: true,
+      allowConfirmBug: true
     })
   })
 

@@ -74,8 +74,9 @@
 | `zentao_get_bug` | 获取 Bug 详情、历史、关联信息 | 已实现 |
 | `zentao_download_file` | 获取附件；stdio 返回本地路径，HTTP MCP 返回短期下载 URL | 已实现 |
 | `zentao_add_bug_comment` | 准备评论 dry-run；当前 `/comments` 缺 entry，不做 legacy 替代 | 已实现 |
+| `zentao_confirm_bug` | 确认 Bug 的独立场景工具 | 已实现 |
 | `zentao_assign_bug` | 指派 Bug 的独立场景工具 | 暂不注册，先通过 `zentao_call_api` 调用已实现 REST v1 route |
-| `zentao_resolve_bug` | 解决 Bug 的独立场景工具 | 暂不注册，先通过 `zentao_call_api` 调用已实现 REST v1 route |
+| `zentao_resolve_bug` | 解决 Bug 的独立场景工具 | 已实现 |
 
 说明：
 
@@ -133,6 +134,7 @@ ZENTAO_ALLOWED_PROJECTS=""
 ZENTAO_ALLOWED_EXECUTIONS=""
 ZENTAO_ALLOW_WRITE_COMMENT="false"
 ZENTAO_ALLOW_ASSIGN_BUG="false"
+ZENTAO_ALLOW_CONFIRM_BUG="false"
 ZENTAO_ALLOW_RESOLVE_BUG="false"
 ZENTAO_ALLOW_CLOSE_BUG="false"
 ZENTAO_ALLOW_ALL_REST_WRITE="false"

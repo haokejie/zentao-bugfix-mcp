@@ -1,6 +1,6 @@
 {
   "name": "@zentao-bugfix/debug-api",
-  "version": "0.1.1",
+  "version": "0.1.4",
   "description": "Local debug HTTP API for ZenTao MCP development",
   "type": "module",
   "bin": {

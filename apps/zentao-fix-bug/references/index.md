@@ -24,7 +24,7 @@ Use this guide set when an Agent has access to the `zentao_*` MCP tools and need
 ## Non-Negotiables
 
 - Process one Bug at a time.
-- Prefer scenario tools over generic REST calls when they cover the job.
+- Prefer scenario tools over generic REST calls when they cover the job, including `zentao_confirm_bug` and `zentao_resolve_bug` for explicit Bug state actions.
 - Use `dryRun=true` before every write.
 - Do not assign, resolve, close, or delete unless the user explicitly asks.
 - Do not scrape ZenTao pages or call legacy endpoints when REST v1 lacks an entry.

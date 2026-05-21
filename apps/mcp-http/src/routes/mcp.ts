@@ -42,6 +42,8 @@ function createHttpMcpService(container: McpHttpContainer, request: import('node
     listMyWork: (options) => runtime.listMyWork(options),
     getBug: (options) => runtime.getBug(options),
     addBugComment: (options) => runtime.addBugComment(options),
+    confirmBug: (options) => runtime.confirmBug(options),
+    resolveBug: (options) => runtime.resolveBug(options),
     downloadFile: async ({ fileId, fileName }) => {
       const ticket = downloadTickets.create(fileId, fileName)
       const downloadUrl = new URL('/files/download', publicBaseUrl(request, serverConfig))

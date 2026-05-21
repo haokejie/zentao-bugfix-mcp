@@ -16,7 +16,7 @@ Use this package when an AI coding agent needs to read ZenTao Bugs, inspect sour
 
 ## Capability Snapshot
 
-- 9 MCP tools are registered by the stdio server.
+- 11 MCP tools are registered by the stdio server.
 - 142 REST v1 routes are cataloged from ZenTao 22.1 source code.
 - 135 implemented REST v1 routes are callable through `zentao_call_api`.
 - 7 routes are intentionally marked as missing entries and return `API_ROUTE_NOT_IMPLEMENTED`.
@@ -37,6 +37,8 @@ Use this package when an AI coding agent needs to read ZenTao Bugs, inspect sour
 | `zentao_get_bug` | Read a single Bug detail with normalized summary and raw response data. | Read-only |
 | `zentao_download_file` | Download a ZenTao attachment into `ZENTAO_ATTACHMENT_DIR`. | Filesystem write limited to attachment directory |
 | `zentao_add_bug_comment` | Prepare Bug comment write-back. The current REST v1 catalog has no `/comments` entry, so this remains dry-run. | Dry-run by default |
+| `zentao_confirm_bug` | Confirm a Bug through `POST /bugs/:id/confirm`. | Dry-run by default; real writes require `ZENTAO_ALLOW_CONFIRM_BUG=true` |
+| `zentao_resolve_bug` | Resolve a Bug through `POST /bugs/:id/resolve`. | Dry-run by default; real writes require `ZENTAO_ALLOW_RESOLVE_BUG=true` |
 
 ## Architecture
 
@@ -177,6 +179,8 @@ For local source development, point the client to the repository binary after bu
 | `ZENTAO_ALLOWED_PRODUCTS` | No | Optional comma-separated allowlist for product-scoped reads. |
 | `ZENTAO_ALLOWED_PROJECTS` | No | Optional comma-separated allowlist for project-scoped reads. |
 | `ZENTAO_ALLOWED_EXECUTIONS` | No | Optional comma-separated allowlist for execution-scoped reads. |
+| `ZENTAO_ALLOW_CONFIRM_BUG` | No | Enables real Bug confirm calls through `zentao_confirm_bug`. |
+| `ZENTAO_ALLOW_RESOLVE_BUG` | No | Enables real Bug resolve calls through `zentao_resolve_bug`. |
 | `ZENTAO_ALLOW_ALL_REST_WRITE` | No | Enables real non-GET calls through `zentao_call_api`. |
 | `ZENTAO_ATTACHMENT_DIR` | No | Directory for downloaded attachments. Defaults to `/tmp/zentao-bugfix-mcp`. |
 
@@ -195,6 +199,7 @@ The default design is read-first and catalog-gated:
 - `GET` calls are allowed by default.
 - `POST /tokens` is allowed for authentication.
 - Other `POST`, `PUT`, `PATCH`, and `DELETE` calls require `ZENTAO_ALLOW_ALL_REST_WRITE=true`.
+- Scenario write tools use their own switches, for example `ZENTAO_ALLOW_CONFIRM_BUG` and `ZENTAO_ALLOW_RESOLVE_BUG`.
 - `dryRun=true` returns the prepared request without performing the write.
 - Missing catalog entries return `API_ROUTE_NOT_IMPLEMENTED`; the server does not silently fall back to legacy endpoints.
 - Attachment downloads are confined to `ZENTAO_ATTACHMENT_DIR`.

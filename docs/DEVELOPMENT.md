@@ -117,6 +117,7 @@ node packages/zentao-core/scripts/extract-zentao-api-v1.mjs /Users/zoujunkun/git
 - tool 名称统一为 `zentao_<verb>_<object>`。
 - 只读工具使用明确动作：`zentao_get_bug`、`zentao_list_bugs`、`zentao_list_my_work`、`zentao_get_workflow_guide`。
 - 写工具必须表达动作：`zentao_add_bug_comment`、`zentao_assign_bug`、`zentao_resolve_bug`。
+- Bug 状态场景工具可使用更精确动作：`zentao_confirm_bug`、`zentao_resolve_bug`。
 - 禁止新增没有边界的泛化写工具。
 - 输出必须是 JSON 文本，结构为：
 
@@ -162,6 +163,7 @@ type ToolEnvelope<T> = {
 - 每类写操作必须有独立环境变量开关：
   - `ZENTAO_ALLOW_WRITE_COMMENT`
   - `ZENTAO_ALLOW_ASSIGN_BUG`
+  - `ZENTAO_ALLOW_CONFIRM_BUG`
   - `ZENTAO_ALLOW_RESOLVE_BUG`
   - `ZENTAO_ALLOW_CLOSE_BUG`
 - 开关未启用时，真实写入必须返回错误，不能静默降级为成功。

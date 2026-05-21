@@ -87,6 +87,7 @@ type Output = {
   };
   writeCommentEnabled: boolean;
   assignBugEnabled: boolean;
+  confirmBugEnabled: boolean;
   resolveBugEnabled: boolean;
   closeBugEnabled: boolean;
   allRestWriteEnabled: boolean;
@@ -348,3 +349,62 @@ type Input = {
 - `ZENTAO_ALLOW_WRITE_COMMENT` 不为 `true` 时拒绝真实写入。
 - 当前 REST v1 catalog 中 `/comments` 缺少 entry，独立评论保持 dry-run，不走 legacy 替代。
 - 需要真实评论内容时，使用 REST v1 已实现动作接口自身支持的字段，例如 assign、resolve、close 等 route 的 body。
+
+## zentao_confirm_bug
+
+确认 Bug，封装 REST v1 `POST /bugs/:id/confirm`。
+
+输入：
+
+```ts
+type Input = {
+  bugId: number;
+  assignedTo?: string;
+  mailto?: string | string[];
+  comment?: string;
+  pri?: string | number;
+  type?: string;
+  status?: string;
+  deadline?: string;
+  dryRun?: boolean;
+};
+```
+
+规则：
+
+- 默认 `dryRun=true`。
+- `dryRun=true` 时只返回请求摘要，不访问禅道写接口。
+- 真实写入必须设置 `ZENTAO_ALLOW_CONFIRM_BUG=true`。
+- 请求走 catalog 中已实现的 `/bugs/:id/confirm`，不调用 legacy endpoint。
+- 未传字段不主动覆盖，由禅道 entry 按旧 Bug 数据和原生表单逻辑处理。
+
+## zentao_resolve_bug
+
+解决 Bug，封装 REST v1 `POST /bugs/:id/resolve`。
+
+输入：
+
+```ts
+type Input = {
+  bugId: number;
+  resolution: "fixed" | "duplicate" | "wontfix" | "postponed" | "external" | "bydesign" | "notrepro";
+  resolvedBuild?: string | number;
+  resolvedDate?: string;
+  duplicateBug?: number;
+  assignedTo?: string;
+  uid?: string;
+  comment: string;
+  verificationResult: string;
+  dryRun?: boolean;
+};
+```
+
+规则：
+
+- 默认 `dryRun=true`。
+- `dryRun=true` 时只返回请求摘要，不访问禅道写接口。
+- 真实写入必须设置 `ZENTAO_ALLOW_RESOLVE_BUG=true`。
+- `resolution=fixed` 时 `resolvedBuild` 必填。
+- `resolution=duplicate` 时 `duplicateBug` 必填。
+- `verificationResult` 必填，并会合并进最终 action `comment`。
+- 请求走 catalog 中已实现的 `/bugs/:id/resolve`，不调用 legacy endpoint。

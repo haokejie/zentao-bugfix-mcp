@@ -1,6 +1,6 @@
 {
   "name": "@zentao-bugfix/mcp-tools",
-  "version": "0.1.1",
+  "version": "0.1.4",
   "description": "Shared MCP tool registration for ZenTao MCP transports",
   "type": "module",
   "main": "./dist/index.js",

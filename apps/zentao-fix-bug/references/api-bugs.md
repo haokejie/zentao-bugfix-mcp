@@ -6,6 +6,8 @@
 - List current-user work with `zentao_list_my_work({ mode: "bug" })`; omit arguments for Bugs assigned to the current user.
 - List Bugs with `zentao_list_bugs({ scope, id, ...filters })`.
 - Download Bug files with `zentao_download_file({ fileId, fileName })`.
+- Confirm Bugs with `zentao_confirm_bug` when the user explicitly asks for confirmation.
+- Resolve Bugs with `zentao_resolve_bug` after a code fix and verification result exist.
 
 Use generic REST only when a scenario tool cannot express the required action.
 
@@ -55,10 +57,10 @@ For Bug creation, `POST /bugs` also needs a product from query or body. Prefer `
 Before any action, read `write-actions.md` and search the catalog for exact fields.
 
 - Assign: `POST /bugs/:id/assign`; common fields include `assignedTo` and `comment`.
-- Resolve: `POST /bugs/:id/resolve`; common fields include `resolution`, `resolvedBuild`, `resolvedDate`, `duplicateBug`, `assignedTo`, `uid`, and `comment`.
+- Confirm: prefer `zentao_confirm_bug`; generic route is `POST /bugs/:id/confirm`.
+- Resolve: prefer `zentao_resolve_bug`; generic route is `POST /bugs/:id/resolve`.
 - Close: `POST /bugs/:id/close`; common fields include `comment`.
 - Activate: `POST /bugs/:id/active`; common fields depend on catalog metadata.
-- Confirm: `POST /bugs/:id/confirm`; common fields depend on catalog metadata.
 
 ## Comment Reality
 

@@ -64,6 +64,31 @@ export type AddBugCommentOptions = {
   dryRun?: boolean
 }
 
+export type ConfirmBugOptions = {
+  bugId: number
+  assignedTo?: string
+  mailto?: string | string[]
+  comment?: string
+  pri?: string | number
+  type?: string
+  status?: string
+  deadline?: string
+  dryRun?: boolean
+}
+
+export type ResolveBugOptions = {
+  bugId: number
+  resolution: string
+  resolvedBuild?: string | number
+  resolvedDate?: string
+  duplicateBug?: number
+  assignedTo?: string
+  uid?: string
+  comment: string
+  verificationResult: string
+  dryRun?: boolean
+}
+
 export type ZentaoServiceApi = {
   healthCheck(options?: HealthCheckOptions): Promise<unknown>
   getWorkflowGuide(options?: GetWorkflowGuideOptions): Promise<unknown>
@@ -74,6 +99,8 @@ export type ZentaoServiceApi = {
   getBug(options: GetBugOptions): Promise<unknown>
   downloadFile(options: DownloadFileOptions): Promise<unknown>
   addBugComment(options: AddBugCommentOptions): Promise<unknown>
+  confirmBug(options: ConfirmBugOptions): Promise<unknown>
+  resolveBug(options: ResolveBugOptions): Promise<unknown>
 }
 
 function assertAllowedId(scope: BugScope, id: number, config: ZentaoConfig) {
@@ -102,6 +129,38 @@ function assertCallApiAllowed(method: HttpMethod, routePath: string, tokenRoute:
 function routeForBugScope(scope: BugScope, id: number): string {
   const prefix = scope === 'product' ? 'products' : scope === 'project' ? 'projects' : 'executions'
   return `/${prefix}/${id}/bugs`
+}
+
+function compactBody(body: JsonObject): JsonObject {
+  return Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined))
+}
+
+function emptyValue(value: unknown): boolean {
+  return value === undefined || value === null || (typeof value === 'string' && value.trim() === '')
+}
+
+function bugActionRequest(path: '/bugs/:id/confirm' | '/bugs/:id/resolve', bugId: number, body: JsonObject) {
+  const route = findCatalogRoute(path, 'POST')
+  const interpolatedPath = interpolateRoutePath(route, { id: bugId })
+
+  return {
+    interpolatedPath,
+    request: {
+      method: 'POST' as const,
+      path: `${getCatalog().apiBasePath}${interpolatedPath}`,
+      pathParams: { id: bugId },
+      body,
+      route: {
+        path: route.path,
+        entry: route.entry,
+        entryFile: route.entryFile
+      }
+    }
+  }
+}
+
+function resolveComment(comment: string, verificationResult: string): string {
+  return `${comment.trim()}\n\nVerification:\n${verificationResult.trim()}`
 }
 
 const myWorkDefaultTypes: Record<MyWorkMode, string> = {
@@ -159,6 +218,7 @@ export class ZentaoService {
       catalogStats: getCatalog().stats,
       writeCommentEnabled: this.config.allowWriteComment,
       assignBugEnabled: this.config.allowAssignBug,
+      confirmBugEnabled: this.config.allowConfirmBug,
       resolveBugEnabled: this.config.allowResolveBug,
       closeBugEnabled: this.config.allowCloseBug,
       allRestWriteEnabled: this.config.allowAllRestWrite,
@@ -309,5 +369,98 @@ export class ZentaoService {
       'The current REST v1 catalog marks /comments as missing. Standalone comments stay dry-run and do not fall back to legacy endpoints.',
       payload
     )
+  }
+
+  async confirmBug({
+    bugId,
+    assignedTo,
+    mailto,
+    comment,
+    pri,
+    type,
+    status,
+    deadline,
+    dryRun = true
+  }: ConfirmBugOptions) {
+    const body = compactBody({
+      assignedTo,
+      mailto,
+      comment,
+      pri,
+      type,
+      status,
+      deadline
+    })
+    const { interpolatedPath, request } = bugActionRequest('/bugs/:id/confirm', bugId, body)
+
+    if (dryRun) return { dryRun: true, request }
+
+    if (!this.config.allowConfirmBug) {
+      throw new ToolError('ZENTAO_CONFIRM_BUG_DISABLED', 'Set ZENTAO_ALLOW_CONFIRM_BUG=true before confirming bugs')
+    }
+
+    return {
+      request,
+      response: await this.client.request({
+        method: 'POST',
+        path: interpolatedPath,
+        body
+      })
+    }
+  }
+
+  async resolveBug({
+    bugId,
+    resolution,
+    resolvedBuild,
+    resolvedDate,
+    duplicateBug,
+    assignedTo,
+    uid,
+    comment,
+    verificationResult,
+    dryRun = true
+  }: ResolveBugOptions) {
+    if (resolution === 'fixed' && emptyValue(resolvedBuild)) {
+      throw new ToolError('ZENTAO_RESOLVE_BUILD_REQUIRED', 'resolvedBuild is required when resolving a bug as fixed')
+    }
+
+    if (resolution === 'duplicate' && (typeof duplicateBug !== 'number' || duplicateBug <= 0)) {
+      throw new ToolError('ZENTAO_DUPLICATE_BUG_REQUIRED', 'duplicateBug is required when resolving a bug as duplicate')
+    }
+
+    if (emptyValue(verificationResult)) {
+      throw new ToolError('ZENTAO_VERIFICATION_REQUIRED', 'verificationResult is required before resolving a bug')
+    }
+
+    if (emptyValue(comment)) {
+      throw new ToolError('ZENTAO_RESOLVE_COMMENT_REQUIRED', 'comment is required before resolving a bug')
+    }
+
+    const body = compactBody({
+      resolution,
+      resolvedBuild,
+      resolvedDate,
+      duplicateBug,
+      assignedTo,
+      uid,
+      comment: resolveComment(comment, verificationResult)
+    })
+    const { interpolatedPath, request } = bugActionRequest('/bugs/:id/resolve', bugId, body)
+
+    if (dryRun) return { dryRun: true, request }
+
+    if (!this.config.allowResolveBug) {
+      throw new ToolError('ZENTAO_RESOLVE_BUG_DISABLED', 'Set ZENTAO_ALLOW_RESOLVE_BUG=true before resolving bugs')
+    }
+
+    return {
+      request,
+      response: await this.client.request({
+        method: 'POST',
+        path: interpolatedPath,
+        body
+      })
+    }
   }
 }

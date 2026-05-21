@@ -17,6 +17,7 @@ function testConfig(): ZentaoConfig {
     allowedExecutions: undefined,
     allowWriteComment: false,
     allowAssignBug: false,
+    allowConfirmBug: false,
     allowResolveBug: false,
     allowCloseBug: false,
     allowAllRestWrite: true,

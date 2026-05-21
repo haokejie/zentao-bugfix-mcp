@@ -39,6 +39,8 @@ ${ZENTAO_BASE_URL}/api.php/v1
 | `zentao_get_bug` | 读取单个 Bug 详情 | 只读 |
 | `zentao_download_file` | 下载禅道附件到临时目录 | 只读 |
 | `zentao_add_bug_comment` | 准备 Bug 评论回写，当前默认 dry-run | 写入需开关 |
+| `zentao_confirm_bug` | 确认 Bug，封装 REST v1 confirm 动作 | 默认 dry-run，真实写入需开关 |
+| `zentao_resolve_bug` | 解决 Bug，封装 REST v1 resolve 动作 | 默认 dry-run，真实写入需开关 |
 
 说明：
 
@@ -46,6 +48,7 @@ ${ZENTAO_BASE_URL}/api.php/v1
 - `zentao_get_workflow_guide` 让只安装 MCP 的客户端也能按需载入工作流、API catalog 使用、Bug、附件和写操作规则。
 - `zentao_list_my_work` 走 REST v1 `/user?fields=...`，无需产品、项目或执行 ID；`zentao_list_bugs` 仍用于明确 scope 的 Bug 列表。
 - `dryRun=true` 永远只返回请求摘要，不访问禅道写接口。
+- `zentao_confirm_bug` 真实写入需要 `ZENTAO_ALLOW_CONFIRM_BUG=true`；`zentao_resolve_bug` 真实写入需要 `ZENTAO_ALLOW_RESOLVE_BUG=true`。
 - 受控内网测试可在本地 `.env` 中设置 `ZENTAO_ALLOW_ALL_REST_WRITE=true` 执行真实 POST/PUT/DELETE；提交文件默认关闭。
 - 当前 REST v1 catalog 中 `/comments` 缺少 entry，独立评论保持 dry-run，不走 legacy 替代。
 - 附件只写入 `ZENTAO_ATTACHMENT_DIR`，默认 `/tmp/zentao-bugfix-mcp`。
@@ -151,6 +154,7 @@ ZENTAO_ALLOWED_EXECUTIONS=""
 
 ZENTAO_ALLOW_WRITE_COMMENT="false"
 ZENTAO_ALLOW_ASSIGN_BUG="false"
+ZENTAO_ALLOW_CONFIRM_BUG="false"
 ZENTAO_ALLOW_RESOLVE_BUG="false"
 ZENTAO_ALLOW_CLOSE_BUG="false"
 ZENTAO_ALLOW_ALL_REST_WRITE="false"
@@ -191,19 +195,19 @@ pnpm pack:stdio
 `pnpm pack:stdio` 会自动执行 stdio 包的 `prepack`，先构建并运行 smoke，再把 tarball 输出到：
 
 ```text
-release/zentao-bugfix-mcp-0.1.3.tgz
+release/zentao-bugfix-mcp-0.1.4.tgz
 ```
 
 正式发布前建议先 dry-run：
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.3.tgz --dry-run
+npm publish ./release/zentao-bugfix-mcp-0.1.4.tgz --dry-run
 ```
 
 确认无误后发布：
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.3.tgz
+npm publish ./release/zentao-bugfix-mcp-0.1.4.tgz
 ```
 
 发布后验证：
@@ -269,7 +273,7 @@ AI 客户端配置，全局安装后可直接调用 bin：
 如果还没有发布到 npm，也可以先安装本地 release 包：
 
 ```bash
-npm install -g /Users/zoujunkun/study/zentao-bugfix-mcp/release/zentao-bugfix-mcp-0.1.3.tgz
+npm install -g /Users/zoujunkun/study/zentao-bugfix-mcp/release/zentao-bugfix-mcp-0.1.4.tgz
 ```
 
 本地源码开发时可以直接指向仓库内 CLI，使用前先执行：

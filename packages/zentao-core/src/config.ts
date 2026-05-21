@@ -12,6 +12,7 @@ export type ZentaoConfig = {
   allowedExecutions?: Set<number>
   allowWriteComment: boolean
   allowAssignBug: boolean
+  allowConfirmBug: boolean
   allowResolveBug: boolean
   allowCloseBug: boolean
   allowAllRestWrite: boolean
@@ -29,6 +30,7 @@ export type RuntimeZentaoConfigInput = {
   allowedExecutions?: string | number[]
   allowWriteComment?: boolean
   allowAssignBug?: boolean
+  allowConfirmBug?: boolean
   allowResolveBug?: boolean
   allowCloseBug?: boolean
   allowAllRestWrite?: boolean
@@ -92,6 +94,7 @@ export function loadConfig(runtimeConfig: RuntimeZentaoConfigInput = {}): Zentao
     allowedExecutions: parseIdSet('ZENTAO_ALLOWED_EXECUTIONS', runtimeConfig.allowedExecutions),
     allowWriteComment: envOrRuntimeBool('ZENTAO_ALLOW_WRITE_COMMENT', runtimeConfig.allowWriteComment),
     allowAssignBug: envOrRuntimeBool('ZENTAO_ALLOW_ASSIGN_BUG', runtimeConfig.allowAssignBug),
+    allowConfirmBug: envOrRuntimeBool('ZENTAO_ALLOW_CONFIRM_BUG', runtimeConfig.allowConfirmBug),
     allowResolveBug: envOrRuntimeBool('ZENTAO_ALLOW_RESOLVE_BUG', runtimeConfig.allowResolveBug),
     allowCloseBug: envOrRuntimeBool('ZENTAO_ALLOW_CLOSE_BUG', runtimeConfig.allowCloseBug),
     allowAllRestWrite: envOrRuntimeBool('ZENTAO_ALLOW_ALL_REST_WRITE', runtimeConfig.allowAllRestWrite),

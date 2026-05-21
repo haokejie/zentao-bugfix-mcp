@@ -6,6 +6,7 @@
 
 | 文档 | 状态 | 说明 |
 | --- | --- | --- |
+| [BUG_CONFIRM_RESOLVE_TOOLS_PLAN.md](BUG_CONFIRM_RESOLVE_TOOLS_PLAN.md) | 已实现，待联调验收 | P13 新增 `zentao_confirm_bug` 和 `zentao_resolve_bug` 两个 Bug 状态场景工具，封装 REST v1 confirm/resolve route |
 | [MY_WORK_TOOL_PLAN.md](MY_WORK_TOOL_PLAN.md) | 已实现，待真实页面对比验收 | P12 新增 `zentao_list_my_work` 只读工具，支持不传产品 ID 查询当前用户我的工作列表，默认 mode 为 `bug` |
 | [P11_HTTP_MCP_FASTIFY_REFACTOR_PLAN.md](P11_HTTP_MCP_FASTIFY_REFACTOR_PLAN.md) | 已完成 | HTTP MCP 从原生 `node:http` 干净重构为 Fastify 的架构、目录、进度、测试和验收记录 |
 | [PUBLISH_DEPLOYMENT_PLAN.md](PUBLISH_DEPLOYMENT_PLAN.md) | 当前有效 | P8 多应用拆分、stdio npm、HTTP MCP 容器发布方案和验收记录 |
@@ -25,6 +26,7 @@
 - `debug-api` 和 `web` 只作为本地开发调试能力，默认不作为正式发布物。
 - HTTP MCP 附件下载返回短期 `downloadUrl`，通过 `/files/download` 实时代理 stream；stdio 附件下载才返回本机 `localPath`。
 - P12 规划新增 `zentao_list_my_work`，以 REST v1 `/user?fields=...` 读取当前登录用户的我的工作列表，默认不传参数时查询“指派给我的 Bug”。
+- P13 规划新增 `zentao_confirm_bug` 和 `zentao_resolve_bug`，分别封装 REST v1 `POST /bugs/:id/confirm` 和 `POST /bugs/:id/resolve`。
 
 ## 当前结论
 
