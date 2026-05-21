@@ -134,6 +134,7 @@ type Output = {
 规则：
 
 - 默认 `topic=index`，只返回模块目录和使用建议。
+- `version` 随生成数据同步为 stdio MCP 包版本。
 - 指南源文件在 `apps/zentao-fix-bug`，通过 `pnpm build:skill` 同步生成 `packages/zentao-core/data/workflow-guides.json`。
 - 该工具不能安装或注册客户端 skill；它只提供跨客户端可用的内置工作流说明。
 - REST v1 路由事实仍以 `zentao_search_api` 和 catalog 为准，指南不能替代 catalog 查询。

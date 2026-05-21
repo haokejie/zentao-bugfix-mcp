@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const rootDir = path.resolve(appDir, '..', '..')
 const outFile = path.join(rootDir, 'packages', 'zentao-core', 'data', 'workflow-guides.json')
+const stdioPackage = JSON.parse(await readFile(path.join(rootDir, 'apps', 'mcp-stdio', 'package.json'), 'utf8'))
 
 const topics = [
   ['index', 'Workflow Guide Index', 'references/index.md', ['workflow-bugfix', 'mcp-tools', 'api-bugs']],
@@ -32,7 +33,7 @@ async function buildData() {
 
   return {
     name: 'zentao-fix-bug',
-    version: '0.1.0',
+    version: stdioPackage.version,
     defaultTopic: 'index',
     generatedFrom: 'apps/zentao-fix-bug',
     topics: guideTopics

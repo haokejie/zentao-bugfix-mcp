@@ -1,6 +1,6 @@
 {
   "name": "zentao-fix-bug",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "defaultTopic": "index",
   "generatedFrom": "apps/zentao-fix-bug",
   "topics": [

@@ -1,6 +1,6 @@
 {
   "name": "zentao-bugfix-mcp",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "stdio MCP server for ZenTao REST v1 and bugfix workflows",
   "type": "module",
   "repository": {
