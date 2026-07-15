@@ -1,18 +1,10 @@
-# ZenTao Bugfix MCP stdio / 禅道 Bug 修复 MCP stdio
+# 禅道 Bug 修复 MCP stdio
 
 中文 | [English](README.en.md)
-
-**中文**
 
 `zentao-bugfix-mcp` 是面向 AI 辅助禅道 Bug 修复流程的本地 stdio MCP 包。它适用于 Codex、Cursor、Claude Code，以及所有能够启动子进程并通过 stdio 进行 MCP JSON-RPC 通信的 MCP 客户端。
 
 当 AI 编码 Agent 需要读取禅道 Bug、查询从源码生成的 REST v1 API 元数据、下载附件，或执行受控 REST v1 调用时，使用这个包。实际的代码定位、文件修改、验证和提交仍然由调用方 Agent 在目标业务仓库中完成。
-
-**English**
-
-`zentao-bugfix-mcp` is the local stdio MCP package for AI-assisted ZenTao Bug fixing workflows. It is designed for local AI clients such as Codex, Cursor, Claude Code, and any MCP client that can start a subprocess and talk MCP JSON-RPC over stdio.
-
-Use this package when an AI coding agent needs to read ZenTao Bugs, inspect source-derived REST v1 API metadata, download attachments, and perform controlled REST v1 calls while the actual code changes, verification, and commits happen in the target business repository.
 
 ## 能力概览
 
@@ -114,9 +106,9 @@ pnpm --filter zentao-bugfix-mcp start
     "zentao-bugfix": {
       "command": "zentao-bugfix-mcp",
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -135,9 +127,9 @@ pnpm --filter zentao-bugfix-mcp start
       "command": "npx",
       "args": ["zentao-bugfix-mcp"],
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -146,7 +138,7 @@ pnpm --filter zentao-bugfix-mcp start
 }
 ```
 
-上面的示例面向当前内网开发测试环境。除非明确允许客户端执行真实非 GET REST 调用，否则不要在可信测试环境之外开启 `ZENTAO_ALLOW_ALL_REST_WRITE`。
+示例中的地址和凭证都是占位符。除非在受控测试环境中明确允许客户端执行真实非 GET REST 调用，否则保持 `ZENTAO_ALLOW_ALL_REST_WRITE=false`。
 
 本地源码开发时，先完成构建，再让客户端直接指向仓库内 binary：
 
@@ -155,11 +147,11 @@ pnpm --filter zentao-bugfix-mcp start
   "mcpServers": {
     "zentao-bugfix": {
       "command": "node",
-      "args": ["/Users/zoujunkun/study/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"],
+      "args": ["/absolute/path/to/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"],
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -169,6 +161,8 @@ pnpm --filter zentao-bugfix-mcp start
 ```
 
 ## 环境变量
+
+Server 只读取 `process.env`，不会自动加载 `.env`。MCP 客户端应通过 `env` 传值；命令行运行时可使用 `node --env-file=.env apps/mcp-stdio/bin/zentao-bugfix-mcp.js`。
 
 | 变量 | 是否必需 | 用途 |
 | --- | --- | --- |
@@ -189,7 +183,7 @@ pnpm --filter zentao-bugfix-mcp start
 1. 如果提供了 `ZENTAO_TOKEN`，优先使用 token。
 2. 否则使用 `ZENTAO_ACCOUNT` 和 `ZENTAO_PASSWORD` 调用 `POST /api.php/v1/tokens` 换取 token。
 
-示例中的测试账号密码仅适用于当前内网开发测试环境。生产、个人或其他环境凭证不得写入已提交文档、日志或验收记录。
+真实地址、账号、密码和 token 只能保存在已忽略的本地配置中，不得写入已提交文档、日志或验收记录。
 
 ## 安全模型
 
@@ -228,8 +222,8 @@ smoke test 会启动构建后的 stdio Server，并通过 MCP 列出当前暴露
 
 ## 相关文档
 
-- Workspace README：`../../README.md`
-- 部署说明：`../../docs/DEPLOYMENT.md`
-- 开发规范：`../../docs/DEVELOPMENT.md`
-- 工具契约：`../../docs/TOOL_CONTRACT.md`
-- 自动生成的 REST v1 catalog 文档：`../../docs/ZENTAO_API_V1.md`
+- [Workspace README](../../README.md)
+- [部署说明](../../docs/DEPLOYMENT.md)
+- [开发规范](../../docs/DEVELOPMENT.md)
+- [工具契约](../../docs/TOOL_CONTRACT.md)
+- [自动生成的 REST v1 catalog 文档](../../docs/ZENTAO_API_V1.md)

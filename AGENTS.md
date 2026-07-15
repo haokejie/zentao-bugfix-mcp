@@ -6,7 +6,7 @@
 
 ## 关联源码
 
-- 禅道 22.1 源码项目位置：`/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413`。
+- 禅道 22.1 源码项目位置由本机 `.codex/project-conventions.md` 提供；公开文档统一记为 `<zentao-source-root>`。
 - 开发 MCP tool、调整请求参数、判断返回字段、确认权限和兼容行为前，必须阅读该源码目录中的实际实现。
 - 禅道源码项目只允许阅读、检索和本地验证，不允许修改、格式化、重构、提交或写入任何文件。
 - 分析 REST v1 路由、entry 实现、字段和兼容行为时，优先对照该源码目录，不只依赖已生成文档或接口页面。
@@ -19,7 +19,7 @@
 - API catalog 重新生成命令：
 
 ```bash
-node packages/mcp/scripts/extract-zentao-api-v1.mjs /Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413
+node packages/zentao-core/scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
 ```
 
 ## 联调测试环境
@@ -45,7 +45,7 @@ node packages/mcp/scripts/extract-zentao-api-v1.mjs /Users/zoujunkun/githubwork/
 - 默认只读；通用 REST v1 写入必须开启 `ZENTAO_ALLOW_ALL_REST_WRITE`，场景写工具还必须有单独环境变量开关。
 - `zentao_call_api` 覆盖 catalog 中 135 条已实现 REST v1 route，不允许绕过写操作开关；缺 entry 的 7 条 route 只登记为 `MISSING` 并返回 `API_ROUTE_NOT_IMPLEMENTED`。
 - 附件只能写入 `ZENTAO_ATTACHMENT_DIR` 指定目录。
-- 真实 API 以 `/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413` 源码、`packages/mcp/data/zentao-api-v1-catalog.json` 和 `docs/ZENTAO_API_V1.md` 为准，不以页面演示文档为准。
+- 真实 API 以 `<zentao-source-root>` 源码、`packages/zentao-core/data/zentao-api-v1-catalog.json` 和 `docs/ZENTAO_API_V1.md` 为准，不以页面演示文档为准。
 
 ## 修改要求
 

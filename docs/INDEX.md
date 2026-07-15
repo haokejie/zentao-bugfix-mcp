@@ -35,7 +35,7 @@
 
 ## 事实来源优先级
 
-1. 禅道源码：`/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413`。
+1. 禅道源码：`<zentao-source-root>`；本机真实路径见已忽略的 `.codex/project-conventions.md`。
 2. 本地生成的 API catalog：`packages/zentao-core/data/zentao-api-v1-catalog.json`。
 3. 本地生成的接口文档：`docs/ZENTAO_API_V1.md`。
 4. 项目需求、开发规范、工具契约和部署文档。
@@ -57,5 +57,7 @@ pnpm build:web
 重新生成禅道 REST v1 catalog：
 
 ```bash
-node packages/zentao-core/scripts/extract-zentao-api-v1.mjs /Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413
+node packages/zentao-core/scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
 ```
+
+也可设置 `ZENTAO_SOURCE_ROOT` 后不传参数执行；完整说明见 `docs/DEVELOPMENT.md`。

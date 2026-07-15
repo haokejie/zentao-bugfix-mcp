@@ -91,7 +91,7 @@ P1-P5 主体已落地，当前目标结构：
 - `apps/web` 是 Vue 3 + Vite + TypeScript 前端包，包含 Health、REST Explorer、Bug、附件、评论 dry-run 面板。
 - 根 `package.json` 改为 workspace 管理入口。
 - `pnpm-workspace.yaml` 已创建。
-- REST v1 catalog 已从 `/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413/config/apiv1.php` 重新生成。
+- REST v1 catalog 已从 `<zentao-source-root>/config/apiv1.php` 重新生成。
 
 验证结果：
 

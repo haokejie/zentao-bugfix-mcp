@@ -12,3 +12,4 @@ playwright-report/
 .DS_Store
 SENSITIVE.local.md
 *.sensitive.local.md
+.codex/project-conventions.md

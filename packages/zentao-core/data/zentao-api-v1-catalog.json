@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-05-19T09:01:06.143Z",
-  "sourceRoot": "/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413",
+  "generatedAt": "2026-07-15T05:56:00.058Z",
+  "sourceRoot": "<zentao-source-root>",
   "apiBasePath": "/api.php/v1",
   "routeSource": "config/apiv1.php",
   "entrySource": "api/v1/entries/*.php",

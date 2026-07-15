@@ -2,12 +2,12 @@
 
 > 本文档由 `packages/zentao-core/scripts/extract-zentao-api-v1.mjs` 自动生成，请勿手工修改。需要补充接口说明时，请修改生成脚本或新增可合并的 annotation 数据层，然后重新生成本文档和 `packages/zentao-core/data/zentao-api-v1-catalog.json`。
 
-生成时间：2026-05-19T09:01:06.143Z
+生成时间：2026-07-15T05:56:00.058Z
 
 源码目录：
 
 ```text
-/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413
+<zentao-source-root>
 ```
 
 基路径：

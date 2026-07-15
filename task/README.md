@@ -25,12 +25,12 @@
 - `HTTP MCP` 作为容器镜像发布，入口是 `/mcp`，后台页面在 `/`，后台 API 在 `/api/*`。
 - `debug-api` 和 `web` 只作为本地开发调试能力，默认不作为正式发布物。
 - HTTP MCP 附件下载返回短期 `downloadUrl`，通过 `/files/download` 实时代理 stream；stdio 附件下载才返回本机 `localPath`。
-- P12 规划新增 `zentao_list_my_work`，以 REST v1 `/user?fields=...` 读取当前登录用户的我的工作列表，默认不传参数时查询“指派给我的 Bug”。
-- P13 规划新增 `zentao_confirm_bug` 和 `zentao_resolve_bug`，分别封装 REST v1 `POST /bugs/:id/confirm` 和 `POST /bugs/:id/resolve`。
+- P12 已新增 `zentao_list_my_work`，以 REST v1 `/user?fields=...` 读取当前登录用户的我的工作列表，默认不传参数时查询“指派给我的 Bug”。
+- P13 已新增 `zentao_confirm_bug` 和 `zentao_resolve_bug`，分别封装 REST v1 `POST /bugs/:id/confirm` 和 `POST /bugs/:id/resolve`。
 
 ## 当前结论
 
-- 当前项目已经具备基础 MCP stdio 服务、TypeScript 打包和 9 个已注册 tools。
+- 当前项目已经具备 stdio MCP、Streamable HTTP MCP、TypeScript 打包和 11 个已注册 tools。
 - 为了支持 Vue/Vite 前端调试页、HTTP API 调试服务和 MCP 服务独立打包，项目已重构为 `pnpm workspace`。
 - MCP tools 已抽出 `ZentaoService` 服务层，Debug HTTP 服务已提供本地 API 调试入口。
 - MCP 服务、Web 前端和调试 HTTP 服务应边界清晰：

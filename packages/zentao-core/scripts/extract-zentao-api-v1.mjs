@@ -5,8 +5,12 @@ import path from 'node:path';
 
 const packageRoot = path.resolve(new URL('..', import.meta.url).pathname);
 const repoRoot = path.resolve(packageRoot, '../..');
-const defaultSourceRoot = '/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413';
-const sourceRoot = path.resolve(process.argv[2] || process.env.ZENTAO_SOURCE_ROOT || defaultSourceRoot);
+const sourceRootInput = process.argv[2] || process.env.ZENTAO_SOURCE_ROOT;
+if (!sourceRootInput) {
+  throw new Error('ZenTao source root is required: pass <zentao-source-root> or set ZENTAO_SOURCE_ROOT');
+}
+const sourceRoot = path.resolve(sourceRootInput);
+const publicSourceRoot = '<zentao-source-root>';
 const routeFile = path.join(sourceRoot, 'config', 'apiv1.php');
 const entriesDir = path.join(sourceRoot, 'api', 'v1', 'entries');
 const outputDataFile = path.join(packageRoot, 'data', 'zentao-api-v1-catalog.json');
@@ -456,7 +460,7 @@ function buildCatalog() {
 
   return {
     generatedAt: new Date().toISOString(),
-    sourceRoot,
+    sourceRoot: publicSourceRoot,
     apiBasePath: '/api.php/v1',
     routeSource: 'config/apiv1.php',
     entrySource: 'api/v1/entries/*.php',

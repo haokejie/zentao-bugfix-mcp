@@ -14,7 +14,7 @@
 - `debug-api` 和 `web`：保留为开发调试能力，默认不作为正式发布物。
 - 所有应用共享同一套禅道核心能力、REST v1 catalog、MCP tools 和安全策略。
 
-本任务不修改禅道服务源码。禅道源码 `/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413` 只作为只读分析依据。
+本任务不修改禅道服务源码。禅道源码 `<zentao-source-root>` 只作为只读分析依据，本机真实路径见已忽略的 `.codex/project-conventions.md`。
 
 ## 2. 关键结论
 

@@ -5,7 +5,7 @@
 当前禅道实例为开源版 22.1，REST API 对外开放基路径已从源码确认为 `api.php/v1`。完整地址形态为 `{禅道站点根路径}/api.php/v1`；如果禅道部署在子目录，站点根路径需要包含该 `webRoot`。源码位于：
 
 ```text
-/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413
+<zentao-source-root>
 ```
 
 当前联调测试环境：
@@ -24,7 +24,7 @@
 
 本项目不以 `dev/api` 页面渲染结果作为唯一依据。页面展示的接口文档来自 `db/api/16.0/*` 演示数据，可能和真实路由存在差异；真实可调用接口以源码中的 `config/apiv1.php` 和 `api/v1/entries/*.php` 为准。
 
-开发 MCP 时必须阅读禅道源码。涉及路由、参数、返回字段、权限、附件、评论或写操作行为时，应先对照 `/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413` 下的实际 PHP 实现，再修改本项目代码或工具契约。禅道源码项目只允许阅读、检索和本地验证，不允许修改、格式化、重构、提交或写入任何文件。
+开发 MCP 时必须阅读禅道源码。涉及路由、参数、返回字段、权限、附件、评论或写操作行为时，应先对照 `<zentao-source-root>` 下的实际 PHP 实现，再修改本项目代码或工具契约。本机真实路径见已忽略的 `.codex/project-conventions.md`；禅道源码项目只允许阅读、检索和本地验证，不允许修改、格式化、重构、提交或写入任何文件。
 
 ## 2. 目标
 

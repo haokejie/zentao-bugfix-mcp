@@ -113,7 +113,7 @@ pnpm --filter zentao-bugfix-mcp publish
     "zentao-bugfix": {
       "command": "node",
       "args": [
-        "/Users/zoujunkun/study/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"
+        "<project-root>/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"
       ],
       "env": {
         "ZENTAO_BASE_URL": "http://<zentao-host>",

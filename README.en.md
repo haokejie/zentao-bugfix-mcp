@@ -4,7 +4,7 @@
 
 An MCP Server for AI-assisted ZenTao Bug reading and code fixing workflows.
 
-This project is initialized as a multi-application MCP project using TypeScript, `tsup`, and `pnpm workspace`. Its core goal is to let clients such as Codex, Cursor, and Claude Code safely read ZenTao Bugs, download attachments, and keep controlled entry points for later fix write-back.
+The project uses TypeScript, `tsup`, and `pnpm workspace` to organize multiple applications and shared packages. Clients such as Codex, Cursor, and Claude Code can safely read ZenTao Bugs, download attachments, and perform controlled write-back through explicit switches.
 
 ## API Base Path
 
@@ -16,13 +16,7 @@ ${ZENTAO_BASE_URL}/api.php/v1
 
 If ZenTao is deployed under a subdirectory, `ZENTAO_BASE_URL` must be configured as the site root that includes that `webRoot`.
 
-The basis is `www/api.php`, `framework/api/router.class.php`, `config/apiv1.php`, and `api/v1/entries/*.php` in the ZenTao source code. Before developing or adjusting MCP tools, you must read the ZenTao source code:
-
-```text
-/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413
-```
-
-That ZenTao source project is read-only for this repository: searching, reading, and local verification are allowed, but modifying, formatting, refactoring, committing, or writing any files is not allowed.
+The basis is `www/api.php`, `framework/api/router.class.php`, `config/apiv1.php`, and `api/v1/entries/*.php` in the ZenTao source code. Before developing or adjusting MCP tools, prepare a local ZenTao 22.1 source tree and provide its directory as a command argument or through `ZENTAO_SOURCE_ROOT`; see "REST v1 Catalog Generation" below. That source tree is read-only for this repository: searching, reading, and local verification are allowed, but modifying, formatting, refactoring, committing, or writing files is not allowed.
 
 ## Current Capabilities
 
@@ -49,7 +43,7 @@ Notes:
 - `zentao_list_my_work` uses REST v1 `/user?fields=...` and does not require a product, project, or execution ID; `zentao_list_bugs` is still used for Bug lists with explicit scopes.
 - `dryRun=true` always returns only a request summary and never calls ZenTao write APIs.
 - `zentao_confirm_bug` requires `ZENTAO_ALLOW_CONFIRM_BUG=true` for real writes; `zentao_resolve_bug` requires `ZENTAO_ALLOW_RESOLVE_BUG=true`.
-- Controlled internal testing can set `ZENTAO_ALLOW_ALL_REST_WRITE=true` in a local `.env` to execute real POST/PUT/DELETE requests; committed examples keep it disabled by default.
+- Controlled internal testing can set `ZENTAO_ALLOW_ALL_REST_WRITE=true` in the runtime environment to execute real POST/PUT/DELETE requests; committed examples keep it disabled by default.
 - `/comments` currently has no entry in the REST v1 catalog, so standalone comments stay in dry-run mode and do not use a legacy fallback.
 - Attachments are written only into `ZENTAO_ATTACHMENT_DIR`, which defaults to `/tmp/zentao-bugfix-mcp`.
 
@@ -67,10 +61,8 @@ Notes:
 ```bash
 pnpm install
 pnpm typecheck
-pnpm build:stdio
-pnpm build:mcp-http
-pnpm build:skill
-pnpm build:web
+pnpm test
+pnpm build
 ```
 
 MCP development watcher:
@@ -140,12 +132,18 @@ pnpm docker:run:mcp-http
 
 ## Environment Variables
 
-Refer to `apps/mcp-stdio/.env.example` and set runtime environment variables as needed:
+The services read `process.env` and do not load `.env` automatically. Pass variables through the MCP client's `env` configuration, or create a local `.env` from `apps/mcp-stdio/.env.example` and use Node.js 20+ `--env-file` support:
 
 ```bash
-ZENTAO_BASE_URL="http://<zentao-host>"
-ZENTAO_ACCOUNT="<zentao-account>"
-ZENTAO_PASSWORD="<zentao-password>"
+node --env-file=.env apps/mcp-stdio/bin/zentao-bugfix-mcp.js
+```
+
+Available variables include:
+
+```bash
+ZENTAO_BASE_URL="https://zentao.example.com"
+ZENTAO_ACCOUNT="your-account"
+ZENTAO_PASSWORD="your-password"
 ZENTAO_TOKEN=""
 
 ZENTAO_ALLOWED_PRODUCTS=""
@@ -178,7 +176,7 @@ Authentication rules:
 
 - `ZENTAO_TOKEN` is used first.
 - If no token is provided, `ZENTAO_ACCOUNT` and `ZENTAO_PASSWORD` are used to call `POST /api.php/v1/tokens` and exchange for a token.
-- Real integration URLs, accounts, and passwords should only be written to a local `.env` or the repository-root `SENSITIVE.local.md`.
+- Real integration URLs, accounts, and passwords belong only in ignored local configuration. Never place them in README files, examples, logs, or committed files.
 - Controlled internal testing may temporarily enable `ZENTAO_ALLOW_ALL_REST_WRITE=true`; production, personal, or other environments should not enable it.
 
 ## Publishing the stdio npm Package
@@ -192,22 +190,23 @@ pnpm typecheck
 pnpm pack:stdio
 ```
 
-`pnpm pack:stdio` runs the stdio package `prepack` hook, builds the package, runs smoke, and writes the tarball to:
+`pnpm pack:stdio` runs the stdio package `prepack` hook, builds the package, runs smoke, and writes the tarball to `release/`. Read the package version for subsequent commands instead of maintaining the filename manually:
 
-```text
-release/zentao-bugfix-mcp-0.1.4.tgz
+```bash
+PACKAGE_VERSION="$(node -p "require('./apps/mcp-stdio/package.json').version")"
+TARBALL="./release/zentao-bugfix-mcp-${PACKAGE_VERSION}.tgz"
 ```
 
 Run a publish dry-run first:
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.4.tgz --dry-run
+npm publish "$TARBALL" --dry-run
 ```
 
 Then publish:
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.4.tgz
+npm publish "$TARBALL"
 ```
 
 Verify after publishing:
@@ -236,9 +235,9 @@ AI client configuration after global installation:
     "zentao-bugfix": {
       "command": "zentao-bugfix-mcp",
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -257,9 +256,9 @@ Some clients, such as ccs, require `type: "stdio"` and start the package through
       "command": "npx",
       "args": ["zentao-bugfix-mcp"],
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -268,12 +267,13 @@ Some clients, such as ccs, require `type: "stdio"` and start the package through
 }
 ```
 
-The example above disables real non-GET calls through `zentao_call_api` by default. If `ZENTAO_ALLOW_ALL_REST_WRITE=true` is not set, `zentao_call_api` can only execute real `GET` requests and the authentication `POST /tokens`; other `POST`, `PUT`, `PATCH`, and `DELETE` calls return `ZENTAO_REST_WRITE_FORBIDDEN`. For controlled internal testing, enable it explicitly in a local `.env`.
+The example above disables real non-GET calls through `zentao_call_api` by default. If `ZENTAO_ALLOW_ALL_REST_WRITE=true` is not set, `zentao_call_api` can only execute real `GET` requests and the authentication `POST /tokens`; other `POST`, `PUT`, `PATCH`, and `DELETE` calls return `ZENTAO_REST_WRITE_FORBIDDEN`. For controlled internal testing, enable it explicitly through the MCP client `env` configuration or `node --env-file=.env`.
 
-If the package has not been published to npm yet, install the local release package first:
+If the package has not been published to npm yet, install the local release package from the repository root:
 
 ```bash
-npm install -g /Users/zoujunkun/study/zentao-bugfix-mcp/release/zentao-bugfix-mcp-0.1.4.tgz
+PACKAGE_VERSION="$(node -p "require('./apps/mcp-stdio/package.json').version")"
+npm install -g "$PWD/release/zentao-bugfix-mcp-${PACKAGE_VERSION}.tgz"
 ```
 
 During local source development, you can point directly to the CLI in the repository. Build it first:
@@ -287,11 +287,11 @@ pnpm build:stdio
   "mcpServers": {
     "zentao-bugfix": {
       "command": "node",
-      "args": ["/Users/zoujunkun/study/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"],
+      "args": ["/absolute/path/to/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"],
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -324,12 +324,25 @@ The validity of historical task documents is subject to the status table in [tas
 
 - Route table: `config/apiv1.php`
 - Entry implementations: `api/v1/entries/*.php`
-- Source root: `/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413`
+- Source root: supplied as a command argument or through `ZENTAO_SOURCE_ROOT` when running the generator; it is not stored in the repository.
 
 The generated result contains routes, methods, entries, fields, required fields, path params, and the `summary`, `pathParamDetails`, `queryParamDetails`, `bodyFieldDetails`, `controllerCalls`, `modelCalls`, `responseShape`, `writeEffect`, and `usageHints` inferred from the source code. This information is used by `zentao_search_api`, `zentao_call_api`, Debug HTTP, and REST Explorer to help AI determine API usage, parameter sources, and response structures.
 
-Do not manually edit the generated JSON or `docs/ZENTAO_API_V1.md`. To supplement API descriptions, update `packages/zentao-core/scripts/extract-zentao-api-v1.mjs` first, then regenerate:
+Do not manually edit the generated JSON or `docs/ZENTAO_API_V1.md`. To supplement API descriptions, update `packages/zentao-core/scripts/extract-zentao-api-v1.mjs` first, then regenerate as shown below.
+
+The generator has no built-in local source path. Provide it either as a command argument or through `ZENTAO_SOURCE_ROOT`; the command argument takes precedence.
+
+Pass the source directory directly for a one-off run:
 
 ```bash
-node packages/zentao-core/scripts/extract-zentao-api-v1.mjs /Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413
+node packages/zentao-core/scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
 ```
+
+Set an environment variable for repeated runs:
+
+```bash
+export ZENTAO_SOURCE_ROOT="/absolute/path/to/zentaopms"
+node packages/zentao-core/scripts/extract-zentao-api-v1.mjs
+```
+
+The absolute path is used only to read the source tree and is never written to the catalog or generated documentation. To avoid exposing local directories, generated `sourceRoot` values use the redacted marker `<zentao-source-root>`; maintainer-specific paths belong only in the ignored `.codex/project-conventions.md` file.

@@ -1,8 +1,6 @@
-# HTTP MCP Container
+# HTTP MCP 容器
 
-本目录只负责 `HTTP MCP + Admin Web` 容器发布方式。完整发布说明见：
-
-- `docs/DEPLOYMENT.md`
+本目录只负责 `HTTP MCP + Admin Web` 容器发布方式。完整说明见 [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md)。以下命令均从仓库根目录执行。
 
 项目当前有两种正式打包方式：
 
@@ -13,37 +11,34 @@
 
 Debug API 和 Debug Web 只用于本地开发，不打进当前容器镜像。
 
-Build local image:
+构建本地镜像：
 
 ```bash
 pnpm docker:build:mcp-http
 ```
 
-Pack and export x86/amd64 image tar:
+构建并导出 x86/amd64 镜像 tar：
 
 ```bash
 pnpm docker:pack:mcp-http:x86
 ```
 
-Default output:
+脚本从根目录 `package.json` 读取版本号，默认输出格式为 `dist-docker/zentao-mcp-http-{version}-amd64.tar`。查看脚本输出可获得本次实际文件名。
 
-```text
-dist-docker/zentao-mcp-http-0.1.1-amd64.tar
-```
-
-Load exported image on the target machine:
+在目标机器加载导出的当前版本镜像：
 
 ```bash
-docker load -i dist-docker/zentao-mcp-http-0.1.1-amd64.tar
+IMAGE_VERSION="$(node -p "require('./package.json').version")"
+docker load -i "dist-docker/zentao-mcp-http-${IMAGE_VERSION}-amd64.tar"
 ```
 
-Build and load x86/amd64 image into local Docker:
+构建 x86/amd64 镜像并直接加载到本机 Docker：
 
 ```bash
 pnpm docker:load:mcp-http:x86
 ```
 
-Run:
+运行本地镜像：
 
 ```bash
 docker run --rm \
@@ -55,25 +50,25 @@ docker run --rm \
   zentao-mcp-http:local
 ```
 
-Open:
+访问地址：
 
 - MCP endpoint: `http://127.0.0.1:4333/mcp`
 - Admin web: `http://127.0.0.1:4333/`
 - Health: `http://127.0.0.1:4333/healthz`
 
-The image does not include Debug API or Debug Web. Runtime config and request logs are stored under `/data`.
+镜像不包含 Debug API 或 Debug Web。运行时配置和请求日志保存在 `/data`。
 
-Runtime data:
+运行时数据：
 
-| Path | Content |
+| 路径 | 内容 |
 | --- | --- |
-| `/data/config/runtime-config.json` | Admin web saved runtime config |
-| `/data/logs/request-YYYY-MM-DD.jsonl` | Request logs |
+| `/data/config/runtime-config.json` | Admin Web 保存的运行时配置 |
+| `/data/logs/request-YYYY-MM-DD.jsonl` | 请求日志 |
 
-Deployment notes:
+部署注意事项：
 
-- When listening on `0.0.0.0`, set `ZENTAO_MCP_ALLOWED_ORIGINS` to the browser-facing admin origin, for example `http://<zentao-host>:4333`. Use `*` only for trusted internal deployments where any browser Origin may access the admin API after authentication. Otherwise admin API requests from the browser return `403 HTTP_ORIGIN_FORBIDDEN`.
-- If `/data` is a host bind mount, make it writable by container UID `10001`, for example `chown -R 10001:10001 /data/zentao-mcp-http/data`.
-- After changing `.env` values used by Compose, run `docker compose up -d --force-recreate`; `docker compose restart` does not reload changed environment variables.
+- 监听 `0.0.0.0` 时，将 `ZENTAO_MCP_ALLOWED_ORIGINS` 设置为浏览器实际访问后台的 Origin，例如 `http://zentao.example.com:4333`。只有受控内网本地测试才使用 `*`；否则浏览器访问后台 API 会返回 `403 HTTP_ORIGIN_FORBIDDEN`。
+- 使用宿主机目录挂载 `/data` 时，确保容器 UID `10001` 可写，例如 `chown -R 10001:10001 /data/zentao-mcp-http/data`。
+- 修改 Compose 使用的 `.env` 后，执行 `docker compose up -d --force-recreate`；`docker compose restart` 不会重新加载环境变量。
 
-HTTP MCP file downloads return a short-lived `downloadUrl`. The container streams the ZenTao file through `GET /files/download?token=...` and does not persist attachments by default. The token is one-time use and expires after 600 seconds by default; adjust it with `ZENTAO_MCP_FILE_DOWNLOAD_TOKEN_TTL_SECONDS`.
+HTTP MCP 文件下载返回短期 `downloadUrl`。容器通过 `GET /files/download?token=...` 流式转发禅道文件，默认不持久化附件。token 只能使用一次，默认 600 秒过期，可通过 `ZENTAO_MCP_FILE_DOWNLOAD_TOKEN_TTL_SECONDS` 调整。

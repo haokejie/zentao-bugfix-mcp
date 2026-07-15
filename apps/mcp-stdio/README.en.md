@@ -1,18 +1,10 @@
-# ZenTao Bugfix MCP stdio / 禅道 Bug 修复 MCP stdio
+# ZenTao Bugfix MCP stdio
 
 English | [中文](README.md)
-
-**English**
 
 `zentao-bugfix-mcp` is the local stdio MCP package for AI-assisted ZenTao Bug fixing workflows. It is designed for local AI clients such as Codex, Cursor, Claude Code, and any MCP client that can start a subprocess and talk MCP JSON-RPC over stdio.
 
 Use this package when an AI coding agent needs to read ZenTao Bugs, inspect source-derived REST v1 API metadata, download attachments, and perform controlled REST v1 calls while the actual code changes, verification, and commits happen in the target business repository.
-
-**中文**
-
-`zentao-bugfix-mcp` 是面向 AI 辅助禅道 Bug 修复流程的本地 stdio MCP 包。它适用于 Codex、Cursor、Claude Code，以及所有能够启动子进程并通过 stdio 进行 MCP JSON-RPC 通信的 MCP 客户端。
-
-当 AI 编码 Agent 需要读取禅道 Bug、查询从源码生成的 REST v1 API 元数据、下载附件，或执行受控 REST v1 调用时，使用这个包。实际的代码定位、文件修改、验证和提交仍然由调用方 Agent 在目标业务仓库中完成。
 
 ## Capability Snapshot
 
@@ -114,9 +106,9 @@ After global installation, call the bin directly:
     "zentao-bugfix": {
       "command": "zentao-bugfix-mcp",
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -135,9 +127,9 @@ Some clients, such as ccs, require `type: "stdio"` and start the package through
       "command": "npx",
       "args": ["zentao-bugfix-mcp"],
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -146,7 +138,7 @@ Some clients, such as ccs, require `type: "stdio"` and start the package through
 }
 ```
 
-The example above targets the current internal development test environment. Keep `ZENTAO_ALLOW_ALL_REST_WRITE` disabled outside trusted test environments unless the client is explicitly allowed to perform real non-GET REST calls.
+All addresses and credentials in the examples are placeholders. Keep `ZENTAO_ALLOW_ALL_REST_WRITE=false` unless real non-GET calls are explicitly allowed in a controlled test environment.
 
 For local source development, point the client to the repository binary after building:
 
@@ -155,11 +147,11 @@ For local source development, point the client to the repository binary after bu
   "mcpServers": {
     "zentao-bugfix": {
       "command": "node",
-      "args": ["/Users/zoujunkun/study/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"],
+      "args": ["/absolute/path/to/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"],
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -169,6 +161,8 @@ For local source development, point the client to the repository binary after bu
 ```
 
 ## Environment Variables
+
+The server reads `process.env` and does not load `.env` automatically. MCP clients should pass values through `env`; command-line runs can use `node --env-file=.env apps/mcp-stdio/bin/zentao-bugfix-mcp.js`.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
@@ -189,7 +183,7 @@ Authentication order:
 1. Use `ZENTAO_TOKEN` if it is provided.
 2. Otherwise call `POST /api.php/v1/tokens` with `ZENTAO_ACCOUNT` and `ZENTAO_PASSWORD`.
 
-The test credentials shown in examples are only for the current internal development test environment. Do not use production, personal, or other environment credentials in committed docs, logs, or test records.
+Real URLs, accounts, passwords, and tokens belong only in ignored local configuration. Never place them in committed documentation, logs, or test records.
 
 ## Safety Model
 
@@ -228,8 +222,8 @@ The smoke test starts the built stdio server and lists the tools exposed through
 
 ## Related Documentation
 
-- Workspace README: `../../README.md`
-- Deployment notes: `../../docs/DEPLOYMENT.md`
-- Development rules: `../../docs/DEVELOPMENT.md`
-- Tool contract: `../../docs/TOOL_CONTRACT.md`
-- Generated REST v1 catalog docs: `../../docs/ZENTAO_API_V1.md`
+- [Workspace README](../../README.md)
+- [Deployment notes](../../docs/DEPLOYMENT.md)
+- [Development rules](../../docs/DEVELOPMENT.md)
+- [Tool contract](../../docs/TOOL_CONTRACT.md)
+- [Generated REST v1 catalog docs](../../docs/ZENTAO_API_V1.md)

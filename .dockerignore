@@ -15,5 +15,6 @@ test-results
 *.tgz
 SENSITIVE.local.md
 *.sensitive.local.md
+.codex/
 task
 docs

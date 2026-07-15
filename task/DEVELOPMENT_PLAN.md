@@ -22,7 +22,7 @@
 - 135 条 route 有 entry，可通过 `zentao_call_api` 和 `/api/rest/call` catalog-driven 调用。
 - 7 条 route 缺少 entry，保留在 catalog 和文档中，调用时返回 `API_ROUTE_NOT_IMPLEMENTED`。
 - 受控内网测试允许在本地 `.env` 设置 `ZENTAO_ALLOW_ALL_REST_WRITE=true` 执行真实 POST/PUT/DELETE；`dryRun=true` 永远不发真实写请求。
-- 不修改禅道源码；开发和参数确认只读源码目录 `/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413`。
+- 不修改禅道源码；开发和参数确认只读源码目录 `<zentao-source-root>`，本机真实路径见已忽略的 `.codex/project-conventions.md`。
 
 ## 2. P1 Workspace 架构重构
 

@@ -14,7 +14,7 @@
 禅道源码位置：
 
 ```text
-/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413
+<zentao-source-root>
 ```
 
 开发前必须确认的源码位置：
@@ -75,11 +75,25 @@ ${ZENTAO_BASE_URL}/api.php/v1
 
 ## 5. REST v1 Catalog 生成规范
 
-`packages/zentao-core/data/zentao-api-v1-catalog.json` 和 `docs/ZENTAO_API_V1.md` 是生成物，不能手工维护。它们必须由以下脚本从禅道源码生成：
+`packages/zentao-core/data/zentao-api-v1-catalog.json` 和 `docs/ZENTAO_API_V1.md` 是生成物，不能手工维护。生成器不内置本机源码路径，必须使用以下任一方式指定源码目录。
+
+单次执行时传入命令参数：
 
 ```bash
-node packages/zentao-core/scripts/extract-zentao-api-v1.mjs /Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413
+node packages/zentao-core/scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
 ```
+
+连续执行时设置环境变量：
+
+```bash
+export ZENTAO_SOURCE_ROOT="/absolute/path/to/zentaopms"
+node packages/zentao-core/scripts/extract-zentao-api-v1.mjs
+```
+
+- 同时提供时，命令参数优先于 `ZENTAO_SOURCE_ROOT`。
+- 未提供任一来源时，脚本立即报错，不生成文件。
+- 真实路径只用于读取源码；catalog 和生成文档中的 `sourceRoot` 固定写为 `<zentao-source-root>`。
+- 本项目维护者的真实本机路径只记录在已忽略的 `.codex/project-conventions.md`，禁止复制到公开文档或生成物。
 
 生成脚本读取：
 

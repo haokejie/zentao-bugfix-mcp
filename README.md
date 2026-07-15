@@ -4,7 +4,7 @@
 
 面向“AI 读取禅道 Bug 并辅助修复代码”的 MCP Server。
 
-当前项目已初始化为 TypeScript + `tsup` + `pnpm workspace` 的多应用 MCP 项目，核心目标是让 Codex、Cursor、Claude Code 等客户端安全读取禅道 Bug、下载附件，并为后续修复回写保留受控入口。
+项目采用 TypeScript、`tsup` 和 `pnpm workspace` 组织为多个应用与共享包，让 Codex、Cursor、Claude Code 等客户端安全读取禅道 Bug、下载附件，并通过显式开关执行受控回写。
 
 ## API 基路径
 
@@ -16,13 +16,7 @@ ${ZENTAO_BASE_URL}/api.php/v1
 
 如果禅道部署在子目录，`ZENTAO_BASE_URL` 需要配置为包含该 `webRoot` 的站点根路径。
 
-依据是禅道源码中的 `www/api.php`、`framework/api/router.class.php`、`config/apiv1.php` 和 `api/v1/entries/*.php`。开发或调整 MCP tool 时必须阅读禅道源码：
-
-```text
-/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413
-```
-
-该禅道源码项目只允许阅读、检索和本地验证，不允许修改、格式化、重构、提交或写入任何文件。
+依据是禅道源码中的 `www/api.php`、`framework/api/router.class.php`、`config/apiv1.php` 和 `api/v1/entries/*.php`。开发或调整 MCP tool 时，必须在本机准备禅道 22.1 源码，并通过命令参数或 `ZENTAO_SOURCE_ROOT` 指定其目录，具体用法见“REST v1 Catalog 自动生成”。该源码目录只允许阅读、检索和本地验证，不允许修改、格式化、重构、提交或写入任何文件。
 
 ## 当前能力
 
@@ -49,7 +43,7 @@ ${ZENTAO_BASE_URL}/api.php/v1
 - `zentao_list_my_work` 走 REST v1 `/user?fields=...`，无需产品、项目或执行 ID；`zentao_list_bugs` 仍用于明确 scope 的 Bug 列表。
 - `dryRun=true` 永远只返回请求摘要，不访问禅道写接口。
 - `zentao_confirm_bug` 真实写入需要 `ZENTAO_ALLOW_CONFIRM_BUG=true`；`zentao_resolve_bug` 真实写入需要 `ZENTAO_ALLOW_RESOLVE_BUG=true`。
-- 受控内网测试可在本地 `.env` 中设置 `ZENTAO_ALLOW_ALL_REST_WRITE=true` 执行真实 POST/PUT/DELETE；提交文件默认关闭。
+- 受控内网测试可通过运行环境设置 `ZENTAO_ALLOW_ALL_REST_WRITE=true` 执行真实 POST/PUT/DELETE；提交示例默认关闭。
 - 当前 REST v1 catalog 中 `/comments` 缺少 entry，独立评论保持 dry-run，不走 legacy 替代。
 - 附件只写入 `ZENTAO_ATTACHMENT_DIR`，默认 `/tmp/zentao-bugfix-mcp`。
 
@@ -67,10 +61,8 @@ ${ZENTAO_BASE_URL}/api.php/v1
 ```bash
 pnpm install
 pnpm typecheck
-pnpm build:stdio
-pnpm build:mcp-http
-pnpm build:skill
-pnpm build:web
+pnpm test
+pnpm build
 ```
 
 MCP 开发监听：
@@ -140,12 +132,18 @@ pnpm docker:run:mcp-http
 
 ## 环境变量
 
-参考 `apps/mcp-stdio/.env.example` 后按需设置运行环境变量：
+服务只读取 `process.env`，不会自动加载 `.env`。可以在 MCP 客户端的 `env` 配置中传入变量，或参考 `apps/mcp-stdio/.env.example` 创建本地 `.env` 后使用 Node.js 20+ 的 `--env-file`：
 
 ```bash
-ZENTAO_BASE_URL="http://<zentao-host>"
-ZENTAO_ACCOUNT="<zentao-account>"
-ZENTAO_PASSWORD="<zentao-password>"
+node --env-file=.env apps/mcp-stdio/bin/zentao-bugfix-mcp.js
+```
+
+可用变量示例：
+
+```bash
+ZENTAO_BASE_URL="https://zentao.example.com"
+ZENTAO_ACCOUNT="your-account"
+ZENTAO_PASSWORD="your-password"
 ZENTAO_TOKEN=""
 
 ZENTAO_ALLOWED_PRODUCTS=""
@@ -178,7 +176,7 @@ ZENTAO_ADMIN_TOKEN=""
 
 - 优先使用 `ZENTAO_TOKEN`。
 - 未提供 token 时，使用 `ZENTAO_ACCOUNT` 和 `ZENTAO_PASSWORD` 调用 `POST /api.php/v1/tokens` 换取 token。
-- 真实联调地址、账号、密码只写入本地 `.env` 或仓库根目录 `SENSITIVE.local.md`。
+- 真实联调地址、账号、密码只写入已忽略的本地配置；不得写入 README、示例、日志或提交文件。
 - 受控内网测试允许临时开启 `ZENTAO_ALLOW_ALL_REST_WRITE=true`；生产、个人或其他环境不应开启。
 
 ## stdio npm 发布
@@ -192,22 +190,23 @@ pnpm typecheck
 pnpm pack:stdio
 ```
 
-`pnpm pack:stdio` 会自动执行 stdio 包的 `prepack`，先构建并运行 smoke，再把 tarball 输出到：
+`pnpm pack:stdio` 会自动执行 stdio 包的 `prepack`，先构建并运行 smoke，再把 tarball 输出到 `release/`。后续命令可从包配置读取版本号，避免手工修改文件名：
 
-```text
-release/zentao-bugfix-mcp-0.1.4.tgz
+```bash
+PACKAGE_VERSION="$(node -p "require('./apps/mcp-stdio/package.json').version")"
+TARBALL="./release/zentao-bugfix-mcp-${PACKAGE_VERSION}.tgz"
 ```
 
 正式发布前建议先 dry-run：
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.4.tgz --dry-run
+npm publish "$TARBALL" --dry-run
 ```
 
 确认无误后发布：
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.4.tgz
+npm publish "$TARBALL"
 ```
 
 发布后验证：
@@ -236,9 +235,9 @@ AI 客户端配置，全局安装后可直接调用 bin：
     "zentao-bugfix": {
       "command": "zentao-bugfix-mcp",
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -257,9 +256,9 @@ AI 客户端配置，全局安装后可直接调用 bin：
       "command": "npx",
       "args": ["zentao-bugfix-mcp"],
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -268,12 +267,13 @@ AI 客户端配置，全局安装后可直接调用 bin：
 }
 ```
 
-说明：上面的示例默认关闭 `zentao_call_api` 的非 GET 真实调用能力。未设置 `ZENTAO_ALLOW_ALL_REST_WRITE=true` 时，`zentao_call_api` 只能真实执行 `GET` 和认证用的 `POST /tokens`；其他 `POST`、`PUT`、`PATCH`、`DELETE` 会返回 `ZENTAO_REST_WRITE_FORBIDDEN`。受控内网测试需要真实写入时，在本地 `.env` 中显式开启。
+说明：上面的示例默认关闭 `zentao_call_api` 的非 GET 真实调用能力。未设置 `ZENTAO_ALLOW_ALL_REST_WRITE=true` 时，`zentao_call_api` 只能真实执行 `GET` 和认证用的 `POST /tokens`；其他 `POST`、`PUT`、`PATCH`、`DELETE` 会返回 `ZENTAO_REST_WRITE_FORBIDDEN`。受控内网测试需要真实写入时，通过 MCP 客户端 `env` 或 `node --env-file=.env` 显式开启。
 
-如果还没有发布到 npm，也可以先安装本地 release 包：
+如果还没有发布到 npm，也可以在仓库根目录安装本地 release 包：
 
 ```bash
-npm install -g /Users/zoujunkun/study/zentao-bugfix-mcp/release/zentao-bugfix-mcp-0.1.4.tgz
+PACKAGE_VERSION="$(node -p "require('./apps/mcp-stdio/package.json').version")"
+npm install -g "$PWD/release/zentao-bugfix-mcp-${PACKAGE_VERSION}.tgz"
 ```
 
 本地源码开发时可以直接指向仓库内 CLI，使用前先执行：
@@ -287,11 +287,11 @@ pnpm build:stdio
   "mcpServers": {
     "zentao-bugfix": {
       "command": "node",
-      "args": ["/Users/zoujunkun/study/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"],
+      "args": ["/absolute/path/to/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"],
       "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>",
+        "ZENTAO_BASE_URL": "https://zentao.example.com",
+        "ZENTAO_ACCOUNT": "your-account",
+        "ZENTAO_PASSWORD": "your-password",
         "ZENTAO_TOKEN": "",
         "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
       }
@@ -324,12 +324,25 @@ pnpm build:stdio
 
 - 路由表：`config/apiv1.php`
 - entry 实现：`api/v1/entries/*.php`
-- 源码根目录：`/Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413`
+- 源码根目录：执行生成器时通过命令参数或 `ZENTAO_SOURCE_ROOT` 提供，不保存在仓库中。
 
 生成结果会包含 route、method、entry、字段、必填字段、path params，以及从源码推断的 `summary`、`pathParamDetails`、`queryParamDetails`、`bodyFieldDetails`、`controllerCalls`、`modelCalls`、`responseShape`、`writeEffect` 和 `usageHints`。这些信息供 `zentao_search_api`、`zentao_call_api`、Debug HTTP 和 REST Explorer 使用，帮助 AI 判断接口用途、参数来源和返回结构。
 
-不要手工修改生成出来的 JSON 或 `docs/ZENTAO_API_V1.md`。如需补全接口说明，优先修改 `packages/zentao-core/scripts/extract-zentao-api-v1.mjs`，然后重新生成：
+不要手工修改生成出来的 JSON 或 `docs/ZENTAO_API_V1.md`。如需补全接口说明，优先修改 `packages/zentao-core/scripts/extract-zentao-api-v1.mjs`，然后按以下方式重新生成。
+
+生成器不内置本机源码路径，必须通过命令参数或环境变量指定。命令参数优先于 `ZENTAO_SOURCE_ROOT`。
+
+单次执行时直接传入源码目录：
 
 ```bash
-node packages/zentao-core/scripts/extract-zentao-api-v1.mjs /Users/zoujunkun/githubwork/zentaopms-zentaopms_22.1_20260413
+node packages/zentao-core/scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
 ```
+
+需要连续执行时可设置环境变量：
+
+```bash
+export ZENTAO_SOURCE_ROOT="/absolute/path/to/zentaopms"
+node packages/zentao-core/scripts/extract-zentao-api-v1.mjs
+```
+
+真实绝对路径仅用于读取源码，不会写入 catalog 或生成文档。为避免泄露本机目录，生成物中的 `sourceRoot` 固定使用脱敏标识 `<zentao-source-root>`；本项目维护者的实际路径只记录在已忽略的 `.codex/project-conventions.md` 中。
