@@ -1,0 +1,223 @@
+name: Release ZenTao MCP
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || (github.ref_type == 'tag' && github.event.created && !github.event.deleted)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      channel: ${{ steps.version.outputs.channel }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            node scripts/ci/version.mjs "$GITHUB_REF_NAME"
+          else
+            node scripts/ci/version.mjs
+          fi
+          node apps/zentao-fix-bug/scripts/build-guide-data.mjs --check
+
+  test:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      RUSTUP_TOOLCHAIN: 1.95.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Check Rust and Vue
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt,clippy --no-self-update
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          pnpm typecheck
+          pnpm build:web
+      - name: Run contract and browser tests
+        run: |
+          pnpm test
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+
+  native:
+    needs: check
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: darwin-arm64, runner: macos-26 }
+          - { platform: darwin-x64, runner: macos-26-intel }
+          - { platform: win32-x64, runner: windows-2025 }
+          - { platform: linux-x64, runner: ubuntu-24.04, image_arch: amd64 }
+          - { platform: linux-arm64, runner: ubuntu-24.04-arm, image_arch: arm64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build native executable
+        if: runner.os != 'Linux'
+        env:
+          RUSTUP_TOOLCHAIN: 1.95.0
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+          pnpm build:server
+      - name: Build and smoke test Linux image
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/image.sh "${{ matrix.image_arch }}"
+      - name: Test stdio and npm launcher
+        run: bash scripts/ci/native.sh "${{ matrix.platform }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.platform }}
+          path: release/native/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          name: image-${{ matrix.image_arch }}
+          path: images/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  bundle:
+    needs: [check, test, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          path: release/native
+          merge-multiple: true
+      - name: Assemble and test the exact release files
+        env:
+          CHANNEL: ${{ needs.check.outputs.channel }}
+        run: bash scripts/ci/bundle.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: release/assets/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  # Manual runs stop at bundle, even if the selected ref is a tag.
+  npm:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'haokejie/zentao-bugfix-mcp'
+    needs: [check, bundle]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: release/assets
+      - name: Publish to npm via trusted publishing
+        run: |
+          (cd release/assets && sha256sum -c SHA256SUMS)
+          node scripts/ci/publish-npm.mjs
+
+  ghcr:
+    needs: [check, npm]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      packages: write
+    env:
+      IMAGE: ghcr.io/haokejie/zentao-mcp-http
+      VERSION: ${{ needs.check.outputs.version }}
+      CHANNEL: ${{ needs.check.outputs.channel }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: images
+          merge-multiple: true
+      - name: Load previously tested images
+        run: |
+          for arch in amd64 arm64; do
+            docker load --input "images/$arch.tar.gz"
+            ref="zentao-mcp-http:ci-$arch"
+            test "$(docker inspect --format '{{.Architecture}}' "$ref")" = "$arch"
+            test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")" = "$GITHUB_SHA"
+            test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$ref")" = "$VERSION"
+          done
+      - name: Publish version and channel manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for arch in amd64 arm64; do
+            docker tag "zentao-mcp-http:ci-$arch" "$IMAGE:$VERSION-$arch"
+            docker push "$IMAGE:$VERSION-$arch"
+          done
+          docker buildx imagetools create -t "$IMAGE:$VERSION" -t "$IMAGE:$CHANNEL" \
+            "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+
+  github:
+    needs: [check, ghcr]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: assets
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ needs.check.outputs.channel }}
+        run: |
+          (cd assets && sha256sum -c SHA256SUMS)
+          flags=()
+          if [[ "$CHANNEL" == next ]]; then flags+=(--prerelease --latest=false); fi
+          gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes --title "$GITHUB_REF_NAME" "${flags[@]}"

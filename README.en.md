@@ -130,6 +130,8 @@ Authentication rules:
 
 Run `pnpm test` and `pnpm test:e2e`. Use `pnpm pack:stdio` to package the current host binary. Each npm tarball can include multiple OS and architecture pairs. Check the included targets before deployment. Use `pnpm docker:build:mcp-http` to build the HTTP image. See [Deployment](docs/DEPLOYMENT.md) for details.
 
+[GitHub Actions releases](docs/DEPLOYMENT.md#5-github-actions-自动发布) build five native targets, an npm package and a multi-architecture GHCR image. A manual run tests the artifacts without publishing them.
+
 ## Documentation
 
 - [docs/INDEX.md](docs/INDEX.md): Documentation index and reading order

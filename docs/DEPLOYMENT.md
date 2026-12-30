@@ -1,5 +1,7 @@
 # 发布与部署
 
+自动发布、首次授权和失败恢复见[第 5 节](#5-github-actions-自动发布)。
+
 ## 1. 选择入口
 
 同一 Rust 服务实现本地 stdio 和在线 HTTP。个人开发机优先直接使用二进制。已有 npm 工作流可安装携带目标平台文件的包。服务器使用 Docker 镜像，管理页面随镜像部署。本地调试模式 `debug` 独立启动，不在在线服务中注册。
@@ -215,3 +217,51 @@ HTTP MCP 的附件下载默认不写入 `/data` 或容器临时目录。`zentao_
 - 运行时配置沿用 `enc:v1:` 加密格式，升级时保留相同的 `ZENTAO_CONFIG_SECRET`。缺少原密钥或解密失败时拒绝加载，勿覆盖原配置。旧版明文配置仍可读，配置密钥后重新保存才会加密已有值。
 - 日志使用 UTC 日期分片，默认保留 14 天、总计最多 100 MiB，分别由 `ZENTAO_REQUEST_LOG_RETENTION_DAYS` 与 `ZENTAO_REQUEST_LOG_MAX_MB` 控制。请求记录保留工具、路径、耗时、状态等元数据，不保存完整调用参数。
 - 切换前备份挂载数据并记录旧包版本及镜像标识。停止旧进程后再接入原卷。出现问题时停止候选服务、恢复原镜像和兼容数据，重新登录并重新取得附件链接。不要让两个版本同时写一个数据目录。回退不会撤销已在禅道执行的操作。
+
+## 5. GitHub Actions 自动发布
+
+[release.yml](../.github/workflows/release.yml) 在上游仓库收到新建的 `v*` 标签时运行。普通分支推送不发布。手动执行只构建、测试和上传本次运行的 artifacts，即使选中了标签也不会写入 npm、GHCR 或 GitHub Releases。
+
+### 首次启用
+
+1. 将工作流、脚本和 Rust 后端一并合入默认分支 `master`。[GitHub 的手动运行入口](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)要求工作流存在于默认分支。发布标签也必须指向包含该工作流的提交。
+2. 在 [npm 包设置](https://www.npmjs.com/package/zentao-bugfix-mcp/access) 的 Trusted Publishing 中选择 GitHub Actions，授权 `npm publish`。按下表准确填写。工作流使用 GitHub OIDC 和 provenance，不需要保存 `NPM_TOKEN`。详见 [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)。
+3. 确认仓库允许 GitHub Actions 创建 Release 和写入 [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)。若已有同名镜像包，检查它对当前仓库的 Actions 写权限。首次发布后按需在 Packages 设置镜像可见性。
+
+| npm 字段 | 值 |
+| --- | --- |
+| Organization or user | `haokejie` |
+| Repository | `zentao-bugfix-mcp` |
+| Workflow filename | `release.yml` |
+| Environment name | 留空 |
+
+### 预演与发布
+
+先在 Actions 的 **Release ZenTao MCP** 页面选择 **Run workflow**。也可以在默认分支已包含工作流后执行 `gh workflow run release.yml --ref master`。预演会执行本地包安装、工具发现、内置指南读取和 `npm publish --dry-run`。预演通过不能证明发布账号已授权。
+
+发布前让根 `package.json`、`apps/server/Cargo.toml`、`apps/mcp-stdio/package.json` 和 `apps/zentao-fix-bug/package.json` 版本一致。修改版本后运行 `cargo check --workspace` 更新锁文件，再用 `pnpm build:skill` 生成指南。把这些变更和 `Cargo.lock`、`data/workflow-guides.json` 一并纳入发布提交。
+
+只在确定需要对外发布时执行以下命令。先检查当前提交和工作区，标签推送后将自动向三个渠道发布。
+
+```bash
+git status -sb
+git log -1 --oneline
+VERSION=$(node -p "require('./package.json').version")
+node scripts/ci/version.mjs "v$VERSION" &&
+  git tag -a "v$VERSION" -m "Release v$VERSION" &&
+  git push origin "refs/tags/v$VERSION"
+```
+
+| 标签示例 | npm 分发标签 | GHCR 镜像标签 | GitHub Release |
+| --- | --- | --- | --- |
+| `v0.2.0-alpha.1` | `next` | `0.2.0-alpha.1`、`next` | Pre-release |
+| `v0.2.0` | `latest` | `0.2.0`、`latest` | 正式发布 |
+
+标签须与源码版本完全相符，支持 SemVer 预发布后缀，不能附加 `+build` 元数据。当前预览版本不能直接打正式版本标签。
+
+### 产物与失败恢复
+
+- 使用五台原生 runner 构建 macOS arm64/x64、Linux arm64/x64 和 Windows x64。每个平台验证二进制和 npm 入口。两个 Linux runner 从测试通过的镜像提取程序，产物面向 glibc。
+- 只有测试和全部平台成功才组装 `release-assets`。其中有四个 tar.gz、一个 Windows zip、包含五个平台的 npm tgz 和 `SHA256SUMS`。解压后将可执行文件的绝对路径填入 MCP 客户端。校验下载文件可用 `shasum -a 256 -c SHA256SUMS`。
+- 发布按 npm、GHCR、GitHub Release 依次执行。镜像地址为 `ghcr.io/haokejie/zentao-mcp-http`，支持 `linux/amd64` 和 `linux/arm64`。这三个渠道不能原子回滚，已有成功发布不会自动撤销。
+- 任一发布步骤失败时，先核对各渠道现状，再在同一次运行中选 **Re-run failed jobs**。中间产物保留 7 天。npm 已有版本只有在完整性和分发标签均一致时才会跳过。若内容不同或版本落后，停止发布并准备新版本，避免移动旧标签。GitHub 若留下未完成草稿，先检查草稿和附件，再决定是否重试。

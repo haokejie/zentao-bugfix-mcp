@@ -130,6 +130,8 @@ ZENTAO_ADMIN_TOKEN=""
 
 运行 `pnpm test` 和 `pnpm test:e2e`。`pnpm pack:stdio` 默认只打包当前平台，支持追加其他平台的二进制。`pnpm docker:build:mcp-http` 构建 HTTP 镜像。完整操作见[发布与部署](docs/DEPLOYMENT.md)。
 
+[GitHub Actions 自动发布](docs/DEPLOYMENT.md#5-github-actions-自动发布)按版本标签生成五个平台的原生程序、npm 包和双架构 GHCR 镜像。手动运行只做构建验证。
+
 ## 文档
 
 - [docs/INDEX.md](docs/INDEX.md)：文档索引和阅读顺序

@@ -208,3 +208,5 @@ type ToolEnvelope<T> = {
 ## 13. 发布规范
 
 `pnpm pack:stdio` 只打包 npm 启动脚本、显式选择的平台文件、清单、双语 README 和 `.env.example`。HTTP 发布前运行 `pnpm build:mcp-http`、`pnpm build:admin-web` 并验证容器。见[部署说明](DEPLOYMENT.md)。
+
+修改自动发布逻辑时，运行 `node --test tests/release.test.mjs`、`actionlint .github/workflows/release.yml` 和 `shellcheck scripts/ci/*.sh`。使用[手动预演](DEPLOYMENT.md#5-github-actions-自动发布)验证真实 runner 和产物组合。
