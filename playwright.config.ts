@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
-  testDir: './apps/web/e2e',
+  testDir: '.',
+  testMatch: ['apps/web/e2e/*.spec.ts', 'tests/frontend.spec.mjs'],
   timeout: 30_000,
   use: {
     baseURL: 'http://127.0.0.1:51739',

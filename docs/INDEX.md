@@ -24,7 +24,7 @@
 | `docs/ZENTAO_API_V1.md` | 禅道 REST v1 catalog 文档 | 重新生成 catalog 时 |
 | `apps/zentao-fix-bug/SKILL.md` | Codex skill 主入口和 workflow guide 模块索引 | Bug 修复工作流、API 使用策略或写操作规则变化时 |
 | `task/README.md` | 任务文档索引，区分当前有效、归档和过时任务 | 阶段拆解或执行状态变化时 |
-| `task/PUBLISH_DEPLOYMENT_PLAN.md` | 当前多应用拆分、stdio npm、HTTP MCP 容器发布任务 | 发布架构或验收状态变化时 |
+| `task/P14_RUST_BACKEND_PLAN.md` | Rust 后端、npm 和容器的迁移验收 | 发布架构或验收状态变化时 |
 | `task/HTTP_MCP_ATTACHMENT_DOWNLOAD_PLAN.md` | HTTP MCP 附件下载短期 URL 和流式代理任务 | 附件下载语义变化时 |
 
 ## 已删除的过时文档
@@ -36,7 +36,7 @@
 ## 事实来源优先级
 
 1. 禅道源码：`<zentao-source-root>`；本机真实路径见已忽略的 `.codex/project-conventions.md`。
-2. 本地生成的 API catalog：`packages/zentao-core/data/zentao-api-v1-catalog.json`。
+2. 本地生成的 API catalog：`data/zentao-api-v1-catalog.json`。
 3. 本地生成的接口文档：`docs/ZENTAO_API_V1.md`。
 4. 项目需求、开发规范、工具契约和部署文档。
 
@@ -57,7 +57,7 @@ pnpm build:web
 重新生成禅道 REST v1 catalog：
 
 ```bash
-node packages/zentao-core/scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
+node scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
 ```
 
 也可设置 `ZENTAO_SOURCE_ROOT` 后不传参数执行；完整说明见 `docs/DEVELOPMENT.md`。

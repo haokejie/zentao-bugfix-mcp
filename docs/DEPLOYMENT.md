@@ -1,195 +1,50 @@
 # 发布与部署
 
-## 1. 发布形态
+## 1. 选择入口
 
-当前项目有两种正式打包和发布方式：
+同一 Rust 服务实现本地 stdio 和在线 HTTP。个人开发机优先直接使用二进制。已有 npm 工作流可安装携带目标平台文件的包。服务器使用 Docker 镜像，管理页面随镜像部署。本地调试模式 `debug` 独立启动，不在在线服务中注册。
 
-| 方式 | 发布物 | 适用场景 | 入口 |
-| --- | --- | --- | --- |
-| npm 包 | stdio MCP | 本地 AI 客户端，例如 Codex、Cursor、Claude Code 启动子进程调用 | `zentao-bugfix-mcp` |
-| Docker 镜像 | HTTP MCP + Admin Web | 内网或服务器部署，远程 MCP 客户端通过 Streamable HTTP 调用，同时提供后台配置和请求日志页面 | `/mcp`、`/`、`/api/*` |
+## 2. 原生 stdio
 
-调试用的 `debug-api` 和 `web` 不属于正式发布物，只用于本地开发联调。
-
-## 2. 应用边界
-
-| 发布物 | 目录 | 用途 | 发布方式 |
-| --- | --- | --- | --- |
-| stdio MCP | `apps/mcp-stdio` | 本地 AI 客户端通过 stdio 调用 MCP tools | npm 包 |
-| HTTP MCP | `apps/mcp-http` | 在线或远程 MCP 客户端通过 Streamable HTTP 调用 | Docker 容器 |
-| Admin Web | `apps/admin-web` | 在线后台管理禅道配置和请求日志 | 内置到 HTTP MCP 容器根路径 `/` |
-| Debug API | `apps/debug-api` | 本地 REST Explorer 和接口调试 | 默认不发布 |
-| Debug Web | `apps/web` | 本地调试控制台 | 默认不发布 |
-| ZenTao Fix Bug Skill | `apps/zentao-fix-bug` | Codex skill 和 MCP workflow guide 源文件 | 可选安装；指南数据随 core 打包 |
-
-共享逻辑位于：
-
-- `packages/zentao-core`：禅道配置、REST v1 catalog、workflow guide 数据、HTTP client、service、请求日志和错误封装。
-- `packages/mcp-tools`：MCP server factory、tool schema 和 tool 注册。
-
-## 3. 方式一：stdio MCP npm 包
-
-### 3.1 产物说明
-
-`stdio MCP` 发布为 npm 包，包名当前为：
-
-```text
-zentao-bugfix-mcp
-```
-
-CLI 命令为：
-
-```text
-zentao-bugfix-mcp
-```
-
-这个方式只负责 MCP JSON-RPC over stdio，不监听 HTTP 端口，不包含后台页面，也不包含 Debug API。
-
-发布文件由 `apps/mcp-stdio/package.json` 的 `files` 白名单控制，只包含：
-
-| 内容 | 说明 |
-| --- | --- |
-| `bin` | CLI 启动脚本 |
-| `dist` | tsup 构建后的 stdio MCP 代码 |
-| `.env.example` | 环境变量示例 |
-| `README.md` / `README.en.md` | npm 包说明 |
-
-`dist` 中已内联共享包逻辑；`zentao_get_workflow_guide` 使用的指南数据来自 `packages/zentao-core/data/workflow-guides.json`，修改 skill 后需先运行 `pnpm build:skill`。
-
-### 3.2 本地构建和启动
-
-从仓库根目录执行：
+Rust 1.95+ 可以直接从仓库构建，已内置接口目录和指南。
 
 ```bash
-pnpm install
-pnpm build:stdio
-pnpm start:stdio
+cargo build --locked --release
+./target/release/zentao-bugfix-mcp --version
 ```
 
-也可以直接运行 CLI bin：
+本机开发可用上面的 Cargo 命令。分发原生文件时请用 `pnpm build:server`，它会重映射 Rust 编译时的本机路径。
+
+将可执行文件放到稳定的本地路径，在宿主中保留原连接名称、环境变量和凭据，把 `command` 换成绝对路径，清空旧 npx 参数。程序默认使用 stdio。每个 MCP 连接启动一个进程，标准输出只写 JSON-RPC。示例见 [README](../README.md)。
+
+使用受信任的禅道站点根地址，子目录需包含在 `ZENTAO_BASE_URL`。配置 Token 或账号密码。只在本机设置真实值。先验证工具发现与 `zentao_get_workflow_guide`，再验证需要凭据的只读工具。
+
+## 3. npm 分发
+
+包名和命令均为 `zentao-bugfix-mcp`。打包需要 pnpm 10.33.0、Node.js 及 Rust 工具链。在仓库根目录执行。
 
 ```bash
-node apps/mcp-stdio/bin/zentao-bugfix-mcp.js
-```
-
-### 3.3 npm 打包检查
-
-打 tarball：
-
-```bash
+pnpm install --frozen-lockfile
+pnpm typecheck
 pnpm pack:stdio
 ```
 
-`apps/mcp-stdio/package.json` 已配置：
-
-- `prepack`：打包前自动执行 `pnpm build && pnpm smoke`。
-- `prepublishOnly`：发布前自动执行 `pnpm build && pnpm smoke`。
-
-因此 `pnpm pack:stdio` 会同时验证构建和 MCP tools/list smoke。
-
-### 3.4 发布命令
-
-内部 npm 仓库或公网 npm 发布时，在确认包名、registry 和权限后执行：
+默认产物 `release/zentao-bugfix-mcp-<版本>.tgz` 只包含本机平台。可以在一次打包中追加经过验证的同版本目标文件。例如，在 macOS arm64 主机同时加入 Linux x64 版本。
 
 ```bash
-npm publish ./release/zentao-bugfix-mcp-0.1.4.tgz
+pnpm pack:stdio -- linux-x64=/path/to/linux/zentao-bugfix-mcp
 ```
 
-也可以直接发布 workspace 包目录，发布前会触发 `prepublishOnly`：
+- 在所有目标平台核对版本、架构、执行权限和动态库依赖。Linux x64 的 Debian 构建依赖 glibc，不承诺 Alpine/musl 兼容。Windows 源文件应为相应架构的 .exe。
+- `scripts/pack-stdio.mjs` 在临时目录打包启动脚本、文档、示例和 `native/<os>-<arch>/` 中的二进制。安装时不下载或编译。缺少对应平台时明确退出。
+- 用 `tar -tf` 核对清单，用 `npm install -g ./release/zentao-bugfix-mcp-<版本>.tgz` 安装已验证的包。宿主可直接执行安装后的同名命令。支持进程替换的 Unix Node 环境会直接运行原生程序，其他环境保留一个 Node 启动器。npx 还会增加自身开销。
+- 发布前核对根包、npm 清单、Rust 包、镜像和指南版本。先在目标平台从 tarball 运行 smoke，明确支持范围。需要发布时使用已验收的 tarball，不能从源码目录直接发布或覆盖已发布版本。
 
-```bash
-pnpm --filter zentao-bugfix-mcp publish
-```
-
-发布前必须确认 tarball 内不包含 `.env`、运行日志、后台页面、Docker 文件、测试账号或附件。
-
-### 3.5 AI 客户端配置示例
-
-本地源码方式：
-
-```json
-{
-  "mcpServers": {
-    "zentao-bugfix": {
-      "command": "node",
-      "args": [
-        "<project-root>/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"
-      ],
-      "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>"
-      }
-    }
-  }
-}
-```
-
-npm 全局安装后直接调用 bin：
-
-```json
-{
-  "mcpServers": {
-    "zentao-bugfix": {
-      "command": "zentao-bugfix-mcp",
-      "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>"
-      }
-    }
-  }
-}
-```
-
-部分客户端（如 ccs）需要显式声明 `type: "stdio"`，并通过 `npx` 启动：
-
-```json
-{
-  "mcpServers": {
-    "zentao-bugfix": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["zentao-bugfix-mcp"],
-      "env": {
-        "ZENTAO_BASE_URL": "http://<zentao-host>",
-        "ZENTAO_ACCOUNT": "<zentao-account>",
-        "ZENTAO_PASSWORD": "<zentao-password>"
-      }
-    }
-  }
-}
-```
-
-stdio 入口只输出 MCP JSON-RPC 到 `stdout`，普通日志必须写入 `stderr`，否则会污染 MCP 协议。
-
-## 4. 方式二：HTTP MCP Docker 镜像
+## 4. HTTP MCP Docker 镜像
 
 ### 4.1 产物说明
 
-`HTTP MCP` 发布为 Docker 镜像，当前本地镜像名为：
-
-```text
-zentao-mcp-http:local
-```
-
-镜像包含：
-
-| 内容 | 说明 |
-| --- | --- |
-| `apps/mcp-http` | Streamable HTTP MCP 服务、后台 API、健康检查 |
-| `apps/admin-web/dist` | 后台管理页面，挂载到根路径 `/` |
-| `packages/zentao-core` | 禅道 REST v1 client、配置、日志和 catalog |
-| `packages/mcp-tools` | 共享 MCP tools |
-
-镜像不包含：
-
-- `apps/debug-api`
-- `apps/web`
-- `task/`
-- 真实 `.env`
-- 请求日志
-- `/data` 运行数据
+`deploy/mcp-http/Dockerfile` 分别构建 Rust 服务与 Vue 管理页面。运行层包含二进制、CA 证书和静态文件，不依赖 Node。默认启用 `http` 模式并以 UID 10001 运行。反向代理时只对可信代理设置 `ZENTAO_MCP_TRUST_PROXY=true`。
 
 ### 4.2 本地构建与 x86 打包
 
@@ -203,7 +58,7 @@ Dockerfile 会构建后台页面，等价于在镜像构建阶段执行：
 
 ```bash
 ADMIN_WEB_BASE=/ pnpm build:admin-web
-pnpm build:mcp-http
+cargo build --release --locked
 ```
 
 常用发布打包使用 x86/amd64 架构，并导出 Docker image tar：
@@ -218,15 +73,15 @@ pnpm docker:pack:mcp-http:x86
 docker buildx build \
   --platform linux/amd64 \
   -f deploy/mcp-http/Dockerfile \
-  -t zentao-mcp-http:0.1.4-amd64 \
-  --output type=docker,dest=dist-docker/zentao-mcp-http-0.1.4-amd64.tar \
+  -t zentao-mcp-http:0.2.0-alpha.1-amd64 \
+  --output type=docker,dest=dist-docker/zentao-mcp-http-0.2.0-alpha.1-amd64.tar \
   .
 ```
 
 在目标机器导入：
 
 ```bash
-docker load -i dist-docker/zentao-mcp-http-0.1.4-amd64.tar
+docker load -i dist-docker/zentao-mcp-http-0.2.0-alpha.1-amd64.tar
 ```
 
 如果只想构建 x86/amd64 并加载到本地 Docker，不导出 tar：
@@ -252,9 +107,9 @@ pnpm docker:load:mcp-http:x86
 
 ```bash
 docker run --rm \
-  -p 4333:4333 \
+  -p 127.0.0.1:4333:4333 \
   -e ZENTAO_MCP_HTTP_AUTH_TOKEN=local-dev-token \
-  -e ZENTAO_MCP_ALLOWED_ORIGINS='*' \
+  -e ZENTAO_MCP_ALLOWED_ORIGINS=http://127.0.0.1:4333 \
   -e ZENTAO_ADMIN_PASSWORD=change-me-admin-password \
   -e ZENTAO_BASE_URL=http://zentao.example.internal \
   -e ZENTAO_ACCOUNT=change-me-zentao-account \
@@ -354,60 +209,9 @@ docker compose up -d --force-recreate
 
 HTTP MCP 的附件下载默认不写入 `/data` 或容器临时目录。`zentao_download_file` 会返回一个短期 `downloadUrl`，客户端请求 `GET /files/download?token=...` 时，HTTP MCP 服务实时从禅道拉取附件并 stream 给客户端。这个 token 一次性使用，默认 10 分钟过期。
 
-### 4.7 本次工具测试服务器部署记录
+### 4.7 升级与回退
 
-2026-05-20 在 `工具测试服务器 <zentao-host>` 部署 `zentao-mcp-http:0.1.0-amd64` 时记录以下问题和处理方式：
-
-| 问题 | 现象 | 处理 |
-| --- | --- | --- |
-| `/mcp` 响应后重复写错误响应 | MCP smoke 后容器日志出现 `ERR_HTTP_HEADERS_SENT` 并重启 | HTTP MCP 已重构为 Fastify 分层实现，`routes/mcp.ts` 通过 `reply.hijack()` 接管 MCP 响应，并在 `http/response.ts` 统一处理 `headersSent/writableEnded` |
-| bind mount 数据目录不可写 | 容器日志出现 `EACCES: permission denied, mkdir '/data/logs'` | 将宿主机数据目录属主改为 `10001:10001` |
-| 后台 API Origin 被拒绝 | 浏览器打开后台后 `/api/session` 返回 `403 HTTP_ORIGIN_FORBIDDEN` | 配置明确 Origin，或内网测试环境使用 `ZENTAO_MCP_ALLOWED_ORIGINS=*`，然后 `docker compose up -d --force-recreate` |
-| Compose 环境变量未更新 | 修改 `.env` 后 `docker compose restart` 仍然 403 | 使用 `docker compose up -d --force-recreate` 重建容器 |
-
-## 5. 两种方式的发布检查
-
-发布前至少执行：
-
-```bash
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm test:mcp-smoke
-pnpm test:mcp-http-smoke
-pnpm pack:stdio
-pnpm build:admin-web
-pnpm docker:build:mcp-http
-```
-
-stdio npm smoke：
-
-```bash
-pnpm test:mcp-smoke
-pnpm pack:stdio
-```
-
-HTTP Docker smoke：
-
-```bash
-docker run --rm -d \
-  --name zentao-mcp-http-smoke \
-  -p 4333:4333 \
-  -e ZENTAO_MCP_HTTP_AUTH_TOKEN=local-dev-token \
-  -e ZENTAO_ADMIN_PASSWORD=change-me-admin-password \
-  -v zentao-mcp-data:/data \
-  zentao-mcp-http:local
-
-curl http://127.0.0.1:4333/healthz
-ZENTAO_MCP_HTTP_AUTH_TOKEN=local-dev-token pnpm smoke:mcp-http
-docker rm -f zentao-mcp-http-smoke
-```
-
-## 6. 发布边界
-
-- 不修改禅道源码。
-- 不把 `.env`、测试账号密码、请求日志、`ZENTAO_DATA_DIR` 内容打入 npm 包或 Docker 镜像。
-- 不把 Debug API 暴露到正式 HTTP MCP 容器。
-- 不把 Debug Web 暴露到正式 HTTP MCP 容器。
-- 不在后台前端本地存储禅道密码或 token；密码和 token 只通过后台 API 保存到服务端配置文件。
-- stdio npm 包和 HTTP Docker 镜像共享 `packages/zentao-core`、`packages/mcp-tools`，不得各自复制一套 tool 或 REST 调用逻辑。
+- 候选版本使用独立端口和数据目录，先验证 `/healthz`、后台登录、`pnpm smoke:mcp-http` 和容器重启。非默认地址用 `ZENTAO_MCP_HTTP_URL` 指向实际 MCP 路径。
+- 运行时配置沿用 `enc:v1:` 加密格式，升级时保留相同的 `ZENTAO_CONFIG_SECRET`。缺少原密钥或解密失败时拒绝加载，勿覆盖原配置。旧版明文配置仍可读，配置密钥后重新保存才会加密已有值。
+- 日志使用 UTC 日期分片，默认保留 14 天、总计最多 100 MiB，分别由 `ZENTAO_REQUEST_LOG_RETENTION_DAYS` 与 `ZENTAO_REQUEST_LOG_MAX_MB` 控制。请求记录保留工具、路径、耗时、状态等元数据，不保存完整调用参数。
+- 切换前备份挂载数据并记录旧包版本及镜像标识。停止旧进程后再接入原卷。出现问题时停止候选服务、恢复原镜像和兼容数据，重新登录并重新取得附件链接。不要让两个版本同时写一个数据目录。回退不会撤销已在禅道执行的操作。

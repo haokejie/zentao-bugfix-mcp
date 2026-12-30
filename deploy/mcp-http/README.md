@@ -7,7 +7,7 @@
 | 方式 | 发布物 | 说明 |
 | --- | --- | --- |
 | npm 包 | `apps/mcp-stdio` | 本地 AI 客户端通过 stdio 启动 `zentao-bugfix-mcp` |
-| Docker 镜像 | `apps/mcp-http` + `apps/admin-web` | 在线 MCP endpoint `/mcp` 和后台页面 `/` |
+| Docker 镜像 | `apps/server` + `apps/admin-web` | 在线 MCP endpoint `/mcp` 和后台页面 `/` |
 
 Debug API 和 Debug Web 只用于本地开发，不打进当前容器镜像。
 

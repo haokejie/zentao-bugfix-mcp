@@ -4,11 +4,13 @@
 
 ## 协议与入口边界
 
-- MCP tools 通过 `stdio` 暴露，正式入口是 `apps/mcp-stdio/bin/zentao-bugfix-mcp.js`、`pnpm start:mcp` 或开发态 `pnpm dev:mcp`。
-- 在线 MCP tools 通过 Streamable HTTP 暴露，正式入口是 `apps/mcp-http/bin/zentao-bugfix-mcp-http.js`、`pnpm start:mcp-http` 或开发态 `pnpm dev:mcp-http`，默认 endpoint 为 `/mcp`。
-- Debug HTTP 入口 `apps/debug-api/bin/zentao-bugfix-debug.js`、`pnpm dev:http` 和 `pnpm start:http` 只用于本地调试。它复用同一套 service 和 tool 契约，但不是 MCP 协议。
+- MCP tools 通过 `stdio` 暴露，正式入口是 `zentao-bugfix-mcp stdio`、`pnpm start:mcp` 或开发态 `pnpm dev:mcp`。
+- 在线 MCP tools 通过 Streamable HTTP 暴露，正式入口是 `zentao-bugfix-mcp http`、`pnpm start:mcp-http` 或开发态 `pnpm dev:mcp-http`，默认 endpoint 为 `/mcp`。
+- Debug HTTP 入口 `zentao-bugfix-mcp debug`、`pnpm dev:http` 和 `pnpm start:http` 只用于本地调试。它复用同一套 service 和 tool 契约，但不是 MCP 协议。
 - Vue/Vite 调试台只通过 Debug HTTP 调用 `zentao_*` 能力，不直接访问禅道服务。
 - 在线后台页面挂载在 `/`，后台管理 API 使用 `/api/*`，用于禅道配置和请求日志，不属于 MCP JSON-RPC endpoint。
+
+工具名、描述、输入校验及默认值由 `data/tools.json` 统一定义。两种传输共用 `apps/server/src/mcp.rs`，HTTP 下载工具由服务端签发一次性链接。
 
 ## 通用返回格式
 
@@ -32,9 +34,9 @@ type ToolEnvelope<T> = {
 
 ## Catalog 元数据来源
 
-`zentao_search_api` 和 `zentao_call_api` 使用的 REST v1 catalog 由 `packages/zentao-core/scripts/extract-zentao-api-v1.mjs` 从禅道源码自动生成，生成物包括：
+`zentao_search_api` 和 `zentao_call_api` 使用的 REST v1 catalog 由 `scripts/extract-zentao-api-v1.mjs` 从禅道源码自动生成，生成物包括：
 
-- `packages/zentao-core/data/zentao-api-v1-catalog.json`
+- `data/zentao-api-v1-catalog.json`
 - `docs/ZENTAO_API_V1.md`
 
 脚本读取 `config/apiv1.php` 和 `api/v1/entries/*.php`，提取 route、method、entry、字段、必填字段和 path params，并补充以下源码推断信息：
@@ -136,7 +138,7 @@ type Output = {
 
 - 默认 `topic=index`，只返回模块目录和使用建议。
 - `version` 随生成数据同步为 stdio MCP 包版本。
-- 指南源文件在 `apps/zentao-fix-bug`，通过 `pnpm build:skill` 同步生成 `packages/zentao-core/data/workflow-guides.json`。
+- 指南源文件在 `apps/zentao-fix-bug`，通过 `pnpm build:skill` 同步生成 `data/workflow-guides.json`。
 - 该工具不能安装或注册客户端 skill；它只提供跨客户端可用的内置工作流说明。
 - REST v1 路由事实仍以 `zentao_search_api` 和 catalog 为准，指南不能替代 catalog 查询。
 

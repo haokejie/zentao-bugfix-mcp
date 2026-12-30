@@ -1,8 +1,8 @@
 # 禅道 REST API v1 源码整理
 
-> 本文档由 `packages/zentao-core/scripts/extract-zentao-api-v1.mjs` 自动生成，请勿手工修改。需要补充接口说明时，请修改生成脚本或新增可合并的 annotation 数据层，然后重新生成本文档和 `packages/zentao-core/data/zentao-api-v1-catalog.json`。
+> 本文档由 `scripts/extract-zentao-api-v1.mjs` 自动生成，请勿手工修改。需要补充接口说明时，请修改生成脚本或新增可合并的 annotation 数据层，然后重新生成本文档和 `data/zentao-api-v1-catalog.json`。
 
-生成时间：2026-07-15T05:56:00.058Z
+生成时间：2026-12-30T16:16:38.934Z
 
 源码目录：
 
@@ -26,7 +26,7 @@
 
 ## 生成字段说明
 
-完整机器可读数据位于 `packages/zentao-core/data/zentao-api-v1-catalog.json`。下表仅展示压缩后的主要字段；更完整的接口用途、参数来源和源码追溯信息以 JSON catalog 为准。
+完整机器可读数据位于 `data/zentao-api-v1-catalog.json`。下表仅展示压缩后的主要字段；更完整的接口用途、参数来源和源码追溯信息以 JSON catalog 为准。
 
 | 字段 | 说明 |
 | --- | --- |

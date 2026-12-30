@@ -32,128 +32,19 @@
 | `zentao_confirm_bug` | 通过 `POST /bugs/:id/confirm` 确认 Bug。 | 默认 dry-run；真实写入需要 `ZENTAO_ALLOW_CONFIRM_BUG=true` |
 | `zentao_resolve_bug` | 通过 `POST /bugs/:id/resolve` 解决 Bug。 | 默认 dry-run；真实写入需要 `ZENTAO_ALLOW_RESOLVE_BUG=true` |
 
-## 架构设计
-
-stdio 包刻意保持轻量，只负责本地进程入口和 MCP 传输；工具注册和禅道访问行为由 workspace 内共享包承载：
-
-```text
-AI MCP client
-  -> zentao-bugfix-mcp binary
-  -> apps/mcp-stdio/src/main.ts
-  -> @modelcontextprotocol/sdk StdioServerTransport
-  -> @zentao-bugfix/mcp-tools
-       createMcpServer()
-       registerTools()
-  -> @zentao-bugfix/zentao-core
-       ReloadableZentaoRuntime
-       ZentaoService
-       ZentaoClient
-       local REST v1 catalog
-       workflow guide data
-  -> ZenTao REST v1: ${ZENTAO_BASE_URL}/api.php/v1
-```
-
-包边界：
-
-| 模块 | 位置 | 职责 |
-| --- | --- | --- |
-| stdio MCP 包 | `apps/mcp-stdio` | 发布到 npm 的包、CLI binary、stdio transport、smoke test |
-| MCP 工具注册 | `packages/mcp-tools` | MCP server 创建、工具 schema、安全结果信封、工具调用观察钩子 |
-| 禅道核心运行时 | `packages/zentao-core` | 配置加载、认证、REST v1 client、catalog 查询、归一化、附件处理、workflow guide 查询 |
-| REST v1 catalog 数据 | `packages/zentao-core/data/zentao-api-v1-catalog.json` | 从禅道 22.1 源码生成的 route 元数据 |
-| HTTP MCP Server | `apps/mcp-http` | 独立的 Streamable HTTP MCP 部署目标 |
-| Debug 和 Web UI | `apps/debug-api`、`apps/web`、`apps/admin-web` | 本地 REST explorer、开发调试 UI、在线后台管理 |
-
-stdio Server 不直接实现业务代码修复。它向调用方 Agent 提供禅道上下文和受控 API 访问能力；调用方 Agent 负责在目标仓库中定位代码、修改文件、运行测试并提交变更。
-
 ## 安装与运行
 
-使用 `npx`：
-
-```bash
-npx zentao-bugfix-mcp
-```
-
-全局安装：
-
-```bash
-npm install -g zentao-bugfix-mcp
-zentao-bugfix-mcp
-```
-
-在当前 workspace 中开发运行：
-
-```bash
-pnpm install
-pnpm build:stdio
-node apps/mcp-stdio/bin/zentao-bugfix-mcp.js
-```
-
-只运行当前包：
-
-```bash
-pnpm --filter zentao-bugfix-mcp build
-pnpm --filter zentao-bugfix-mcp start
-```
-
-## MCP 客户端配置
-
-全局安装后直接调用 bin：
+推荐用原生二进制的绝对路径启动，减少常驻进程。通过 npm 安装时，先确认压缩包包含当前系统和 CPU 架构，然后运行 `npm install -g ./zentao-bugfix-mcp-<版本>.tgz`，将启动命令设为 `zentao-bugfix-mcp`，无需参数。
 
 ```json
 {
   "mcpServers": {
-    "zentao-bugfix": {
-      "command": "zentao-bugfix-mcp",
+    "zenTao-mcp": {
+      "command": "/absolute/path/to/zentao-bugfix-mcp",
+      "args": [],
       "env": {
         "ZENTAO_BASE_URL": "https://zentao.example.com",
-        "ZENTAO_ACCOUNT": "your-account",
-        "ZENTAO_PASSWORD": "your-password",
-        "ZENTAO_TOKEN": "",
-        "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
-      }
-    }
-  }
-}
-```
-
-部分客户端（如 ccs）需要显式声明 `type: "stdio"`，并通过 `npx` 启动：
-
-```json
-{
-  "mcpServers": {
-    "zentao-bugfix": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["zentao-bugfix-mcp"],
-      "env": {
-        "ZENTAO_BASE_URL": "https://zentao.example.com",
-        "ZENTAO_ACCOUNT": "your-account",
-        "ZENTAO_PASSWORD": "your-password",
-        "ZENTAO_TOKEN": "",
-        "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
-      }
-    }
-  }
-}
-```
-
-示例中的地址和凭证都是占位符。除非在受控测试环境中明确允许客户端执行真实非 GET REST 调用，否则保持 `ZENTAO_ALLOW_ALL_REST_WRITE=false`。
-
-本地源码开发时，先完成构建，再让客户端直接指向仓库内 binary：
-
-```json
-{
-  "mcpServers": {
-    "zentao-bugfix": {
-      "command": "node",
-      "args": ["/absolute/path/to/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"],
-      "env": {
-        "ZENTAO_BASE_URL": "https://zentao.example.com",
-        "ZENTAO_ACCOUNT": "your-account",
-        "ZENTAO_PASSWORD": "your-password",
-        "ZENTAO_TOKEN": "",
-        "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
+        "ZENTAO_TOKEN": "<token>"
       }
     }
   }
@@ -162,7 +53,7 @@ pnpm --filter zentao-bugfix-mcp start
 
 ## 环境变量
 
-Server 只读取 `process.env`，不会自动加载 `.env`。MCP 客户端应通过 `env` 传值；命令行运行时可使用 `node --env-file=.env apps/mcp-stdio/bin/zentao-bugfix-mcp.js`。
+通过 MCP 客户端的环境变量传入配置，程序不会自动读取 `.env`。
 
 | 变量 | 是否必需 | 用途 |
 | --- | --- | --- |
@@ -176,7 +67,7 @@ Server 只读取 `process.env`，不会自动加载 `.env`。MCP 客户端应通
 | `ZENTAO_ALLOW_CONFIRM_BUG` | 否 | 允许 `zentao_confirm_bug` 执行真实确认。 |
 | `ZENTAO_ALLOW_RESOLVE_BUG` | 否 | 允许 `zentao_resolve_bug` 执行真实解决。 |
 | `ZENTAO_ALLOW_ALL_REST_WRITE` | 否 | 允许 `zentao_call_api` 执行真实非 GET 调用。 |
-| `ZENTAO_ATTACHMENT_DIR` | 否 | 附件下载目录，默认 `/tmp/zentao-bugfix-mcp`。 |
+| `ZENTAO_ATTACHMENT_DIR` | 否 | 附件下载目录，默认 `<temp>/zentao-bugfix-mcp`。 |
 
 认证顺序：
 
@@ -199,31 +90,4 @@ Server 只读取 `process.env`，不会自动加载 `.env`。MCP 客户端应通
 - 附件下载限制在 `ZENTAO_ATTACHMENT_DIR`。
 - Server 不默认解决 Bug、不默认关闭 Bug、不默认指派 Bug。
 
-## 开发
-
-在 workspace 根目录常用命令：
-
-```bash
-pnpm typecheck
-pnpm build:stdio
-pnpm smoke:mcp
-pnpm pack:stdio
-```
-
-在当前包目录常用命令：
-
-```bash
-pnpm build
-pnpm typecheck
-pnpm smoke
-```
-
-smoke test 会启动构建后的 stdio Server，并通过 MCP 列出当前暴露的 tools。
-
-## 相关文档
-
-- [Workspace README](../../README.md)
-- [部署说明](../../docs/DEPLOYMENT.md)
-- [开发规范](../../docs/DEVELOPMENT.md)
-- [工具契约](../../docs/TOOL_CONTRACT.md)
-- [自动生成的 REST v1 catalog 文档](../../docs/ZENTAO_API_V1.md)
+[源码与构建说明](https://github.com/haokejie/zentao-bugfix-mcp)
