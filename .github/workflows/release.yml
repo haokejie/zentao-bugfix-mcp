@@ -90,7 +90,7 @@ jobs:
       - name: Build and smoke test Linux image
         if: runner.os == 'Linux'
         run: bash scripts/ci/image.sh "${{ matrix.image_arch }}"
-      - name: Test stdio and npm launcher
+      - name: Test native stdio
         run: bash scripts/ci/native.sh "${{ matrix.platform }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -117,7 +117,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: native-*
@@ -125,7 +124,7 @@ jobs:
           merge-multiple: true
       - name: Assemble and test the exact release files
         env:
-          CHANNEL: ${{ needs.check.outputs.channel }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: bash scripts/ci/bundle.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -137,33 +136,9 @@ jobs:
           overwrite: true
 
   # Manual runs stop at bundle, even if the selected ref is a tag.
-  npm:
+  ghcr:
     if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'haokejie/zentao-bugfix-mcp'
     needs: [check, bundle]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-assets
-          path: release/assets
-      - name: Publish to npm via trusted publishing
-        run: |
-          (cd release/assets && sha256sum -c SHA256SUMS)
-          node scripts/ci/publish-npm.mjs
-
-  ghcr:
-    needs: [check, npm]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
-import { needsPublish } from '../scripts/ci/publish-npm.mjs'
 import { checkVersion, releaseInfo } from '../scripts/ci/version.mjs'
 
 test('tag and package versions agree across all release inputs', () => {
@@ -22,41 +23,21 @@ test('only stable releases target latest', () => {
   }
 })
 
-test('retry skips identical tarballs and rejects conflicting content or channel rollback', () => {
-  const file = Buffer.from('fixture')
-  const version = '1.2.3-alpha.10'
-  const info = releaseInfo(version, 'v' + version, {})
-  const metadata = { name: 'zentao-bugfix-mcp', versions: {}, 'dist-tags': { next: '1.2.3-alpha.9' } }
-  assert.ok(needsPublish(metadata, info, file))
-  metadata['dist-tags'].next = '1.2.3-rc.1'
-  assert.throws(() => needsPublish(metadata, info, file), /back/)
-  metadata['dist-tags'].next = version
-  const integrity = 'sha512-' + createHash('sha512').update(file).digest('base64')
-  metadata.versions[version] = { dist: { integrity } }
-  assert.equal(needsPublish(metadata, info, file), false)
-  assert.throws(() => needsPublish(metadata, info, Buffer.from('changed')), /exists/)
-  metadata['dist-tags'].next = '1.2.3-rc.1'
-  assert.throws(() => needsPublish(metadata, info, file), /channel/)
-  metadata['dist-tags'].latest = '1.10.0'
-  assert.throws(() => needsPublish(metadata, releaseInfo('1.9.0', 'v1.9.0', {}), file), /back/)
-})
+test('tag pushes export the version and GHCR channel only after validation', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'zentao-release-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const output = join(dir, 'outputs')
+  const run = (tag) => spawnSync(process.execPath, ['scripts/ci/version.mjs', tag], {
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_OUTPUT: output }
+  })
+  const { version, channel } = checkVersion()
+  const mismatch = run('v' + version + '-other')
+  assert.equal(mismatch.status, 1)
+  assert.match(mismatch.stderr, /Expected tag/)
+  assert.equal(existsSync(output), false)
 
-test('manual runs and forks cannot invoke the npm publishing entry point', () => {
-  for (const [event, repo] of [
-    ['workflow_dispatch', 'haokejie'],
-    ['push', 'someone-else']
-  ]) {
-    const result = spawnSync(process.execPath, ['scripts/ci/publish-npm.mjs'], {
-      env: {
-        GITHUB_ACTIONS: 'true',
-        GITHUB_REPOSITORY: repo + '/zentao-bugfix-mcp',
-        GITHUB_EVENT_NAME: event,
-        GITHUB_REF_TYPE: 'tag',
-        GITHUB_REF_NAME: 'v' + checkVersion().version
-      },
-      encoding: 'utf8'
-    })
-    assert.equal(result.status, 1)
-    assert.match(result.stderr, /requires a tag push/)
-  }
+  const result = run('v' + version)
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(readFileSync(output, 'utf8'), `version=${version}\nchannel=${channel}\n`)
 })

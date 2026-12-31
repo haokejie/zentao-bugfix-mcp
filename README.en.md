@@ -49,7 +49,7 @@ Notes:
 
 ## Quick start
 
-Build with Rust 1.95 or later. The executable includes the catalog and workflow guides. A direct launch needs neither npm nor Node.js.
+Download and extract the archive for your platform from [GitHub Releases](https://github.com/haokejie/zentao-bugfix-mcp/releases), or build with Rust 1.95 or later. The executable includes the catalog and workflow guides. A direct launch needs neither npm nor Node.js.
 
 ```bash
 cargo build --release --locked
@@ -128,9 +128,9 @@ Authentication rules:
 
 ## Tests and distribution
 
-Run `pnpm test` and `pnpm test:e2e`. Use `pnpm pack:stdio` to package the current host binary. Each npm tarball can include multiple OS and architecture pairs. Check the included targets before deployment. Use `pnpm docker:build:mcp-http` to build the HTTP image. See [Deployment](docs/DEPLOYMENT.md) for details.
+Run `pnpm test` and `pnpm test:e2e`. For local installation, `pnpm pack:stdio` packages the current host binary. Use `pnpm docker:build:mcp-http` to build the HTTP image. See [Deployment](docs/DEPLOYMENT.md) for details.
 
-[GitHub Actions releases](docs/DEPLOYMENT.md#5-github-actions-自动发布) build five native targets, an npm package and a multi-architecture GHCR image. A manual run tests the artifacts without publishing them.
+[GitHub Actions](docs/DEPLOYMENT.md#5-github-actions-自动发布) uploads native archives for five platforms and their checksums to GitHub Releases and pushes a multi-architecture HTTP image to GHCR. A manual run tests the artifacts without publishing them.
 
 ## Documentation
 
@@ -138,7 +138,7 @@ Run `pnpm test` and `pnpm test:e2e`. Use `pnpm pack:stdio` to package the curren
 - [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): Requirement boundaries and acceptance criteria based on `api.php/v1`
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): MCP development conventions, source reading requirements, and verification workflow
 - [docs/TOOL_CONTRACT.md](docs/TOOL_CONTRACT.md): Current MCP tool contract
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): stdio npm and HTTP MCP container deployment notes
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — native executables and HTTP MCP containers
 - [docs/ZENTAO_API_V1.md](docs/ZENTAO_API_V1.md): REST v1 API catalog extracted from the ZenTao 22.1 source code
 - [apps/zentao-fix-bug/SKILL.md](apps/zentao-fix-bug/SKILL.md): Optional Codex skill; the MCP also embeds the workflow guide from the same source
 

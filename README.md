@@ -49,7 +49,7 @@ ${ZENTAO_BASE_URL}/api.php/v1
 
 ## 快速开始
 
-用 Rust 1.95 或更高版本构建。二进制文件已内置 catalog 和工作流指南，直接启动无需 Node.js 或 npm。
+从 [GitHub Releases](https://github.com/haokejie/zentao-bugfix-mcp/releases) 下载对应平台的压缩包并解压，或用 Rust 1.95 及以上版本自行构建。二进制文件已内置 catalog 和工作流指南，直接启动无需 Node.js 或 npm。
 
 ```bash
 cargo build --release --locked
@@ -128,9 +128,9 @@ ZENTAO_ADMIN_TOKEN=""
 
 ## 测试和分发
 
-运行 `pnpm test` 和 `pnpm test:e2e`。`pnpm pack:stdio` 默认只打包当前平台，支持追加其他平台的二进制。`pnpm docker:build:mcp-http` 构建 HTTP 镜像。完整操作见[发布与部署](docs/DEPLOYMENT.md)。
+运行 `pnpm test` 和 `pnpm test:e2e`。需要本地安装包时可运行 `pnpm pack:stdio`。`pnpm docker:build:mcp-http` 构建 HTTP 镜像。完整操作见[发布与部署](docs/DEPLOYMENT.md)。
 
-[GitHub Actions 自动发布](docs/DEPLOYMENT.md#5-github-actions-自动发布)按版本标签生成五个平台的原生程序、npm 包和双架构 GHCR 镜像。手动运行只做构建验证。
+[GitHub Actions 自动发布](docs/DEPLOYMENT.md#5-github-actions-自动发布)在新建版本标签时将五个平台的原生程序和校验文件上传到 GitHub Releases，将双架构 HTTP 镜像推送到 GHCR。手动运行只做构建验证。
 
 ## 文档
 
@@ -138,7 +138,7 @@ ZENTAO_ADMIN_TOKEN=""
 - [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)：基于 `api.php/v1` 的需求边界和验收标准
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)：MCP 开发规范、源码阅读要求和验证流程
 - [docs/TOOL_CONTRACT.md](docs/TOOL_CONTRACT.md)：当前 MCP 工具契约
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)：stdio npm 与 HTTP MCP 容器部署说明
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)：原生程序与 HTTP MCP 容器部署说明
 - [docs/ZENTAO_API_V1.md](docs/ZENTAO_API_V1.md)：从禅道 22.1 源码提取的 REST v1 接口目录
 - [apps/zentao-fix-bug/SKILL.md](apps/zentao-fix-bug/SKILL.md)：可选安装的 Codex skill；MCP 也内置同源 workflow guide
 

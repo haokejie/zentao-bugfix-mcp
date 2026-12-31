@@ -2,7 +2,7 @@
 
 **DONE · 本地实现与验收通过** · `refactor/rust-backend` · 基线 `master@7c111d9`
 
-版本 `0.2.0-alpha.1`。本地原生程序、npm 包和 HTTP 镜像均已构建。宿主连接切换、外部发布与线上升级独立于本次重构。
+版本 `0.2.0-alpha.1`。原生程序和 HTTP 镜像已构建。[自动发布](../docs/DEPLOYMENT.md#5-github-actions-自动发布)只使用 GitHub Releases 和 GHCR，npm 压缩包仅供本地安装。
 
 ## 实现方式
 
@@ -20,7 +20,7 @@
 - `pnpm test` 通过 1 项 Rust 单测和 45 项客户端与 HTTP 测试。`pnpm test:e2e` 通过 2 项 Chromium 测试，覆盖 REST Explorer、Bug 详情、附件、管理登录、配置重载和请求日志。
 - 与 `7c111d9` 的 11 个工具定义逐项一致。27 组离线调用排除版本号、时间戳和生成时间后结果一致。对照使用仓库构建的版本，本机旧 npm 包的 9 个工具不足以覆盖确认和解决 Bug。
 - 保留独立写入开关，模拟上游验证预演、拒绝与允许写入次数。用隔离数据验证新旧加密配置和 JSONL 请求日志双向可读。未向真实禅道写入，P12、P13 的真实联调仍独立记录。
-- macOS arm64 原生程序和 stdio npm 入口通过工具发现与指南读取。Linux x64 在 Debian 容器验证 npm 离线安装、握手与发现全部 11 个工具。linux/amd64 镜像验证非 root 运行、健康检查、管理登录、HTTP MCP 和重启后配置保留。未验证 Windows 或其他架构。
+- macOS arm64 原生程序和 stdio npm 入口通过工具发现与指南读取。Linux x64 在 Debian 容器验证 npm 离线安装、握手与发现全部 11 个工具。linux/amd64 镜像验证非 root 运行、健康检查、管理登录、HTTP MCP 和重启后配置保留。后续 GitHub Actions 预演通过 Windows x64、macOS x64、Linux x64 和 arm64 构建。macOS arm64 使用本机产物验证。
 
 ### 资源对照
 

@@ -7,7 +7,7 @@
 1. [REQUIREMENTS.md](REQUIREMENTS.md)：需求边界、API 准入、安全规则和验收标准。
 2. [DEVELOPMENT.md](DEVELOPMENT.md)：开发 MCP tool、改配置、读禅道源码、验证和发布时必须遵守的规范。
 3. [TOOL_CONTRACT.md](TOOL_CONTRACT.md)：当前 MCP tools 的输入、输出和行为约束。
-4. [DEPLOYMENT.md](DEPLOYMENT.md)：stdio npm 和 HTTP MCP 容器发布部署说明。
+4. [DEPLOYMENT.md](DEPLOYMENT.md)：原生程序和 HTTP MCP 容器发布部署说明。
 5. [ZENTAO_API_V1.md](ZENTAO_API_V1.md)：从禅道 22.1 源码生成的 REST v1 路由目录。
 6. [../apps/zentao-fix-bug/SKILL.md](../apps/zentao-fix-bug/SKILL.md)：可选 Codex skill；其模块同时供 MCP 内置 workflow guide 使用。
 
@@ -20,11 +20,11 @@
 | `docs/REQUIREMENTS.md` | 需求、非目标、API 准入、验收标准 | 业务边界或阶段目标变化时 |
 | `docs/DEVELOPMENT.md` | 具体开发规范和验证流程 | 新增架构约束、工具开发流程或安全要求时 |
 | `docs/TOOL_CONTRACT.md` | MCP tool 契约 | 新增、删除或修改 tool 行为时 |
-| `docs/DEPLOYMENT.md` | stdio npm 与 HTTP MCP 容器部署 | 发布形态、部署方式或安全要求变化时 |
+| `docs/DEPLOYMENT.md` | GitHub Releases 原生程序与 GHCR 容器部署 | 发布形态、部署方式或安全要求变化时 |
 | `docs/ZENTAO_API_V1.md` | 禅道 REST v1 catalog 文档 | 重新生成 catalog 时 |
 | `apps/zentao-fix-bug/SKILL.md` | Codex skill 主入口和 workflow guide 模块索引 | Bug 修复工作流、API 使用策略或写操作规则变化时 |
 | `task/README.md` | 任务文档索引，区分当前有效、归档和过时任务 | 阶段拆解或执行状态变化时 |
-| `task/P14_RUST_BACKEND_PLAN.md` | Rust 后端、npm 和容器的迁移验收 | 发布架构或验收状态变化时 |
+| `task/P14_RUST_BACKEND_PLAN.md` | Rust 后端、原生程序和容器的迁移验收 | 发布架构或验收状态变化时 |
 | `task/HTTP_MCP_ATTACHMENT_DOWNLOAD_PLAN.md` | HTTP MCP 附件下载短期 URL 和流式代理任务 | 附件下载语义变化时 |
 
 ## 已删除的过时文档

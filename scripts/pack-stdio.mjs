@@ -22,8 +22,9 @@ for (const arg of process.argv.slice(2)) {
 try {
   await mkdir(output, { recursive: true })
   const manifest = JSON.parse(await readFile(join(source, 'package.json')))
+  manifest.version = JSON.parse(await readFile('package.json', 'utf8')).version
   const version = execFileSync(platforms.get(current), ['--version'], { encoding: 'utf8' }).trim()
-  if (version !== manifest.version) throw new Error('Binary and npm versions differ')
+  if (version !== manifest.version) throw new Error('Binary and workspace versions differ')
   delete manifest.scripts
   await writeFile(join(staging, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
   await mkdir(join(staging, 'bin'))

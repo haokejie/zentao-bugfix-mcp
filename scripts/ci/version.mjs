@@ -19,11 +19,8 @@ export function checkVersion(tag) {
   const json = (path) => JSON.parse(readFileSync(path, 'utf8'))
   const root = json('package.json')
   const cargo = readFileSync('apps/server/Cargo.toml', 'utf8')
-  const pkg = json('apps/mcp-stdio/package.json')
-  if (pkg.name !== 'zentao-bugfix-mcp') throw Error('Unexpected npm package name')
   return releaseInfo(root.version, tag ?? 'v' + root.version, {
     'apps/server/Cargo.toml': /^version\s*=\s*"([^"]+)"/m.exec(cargo)?.[1],
-    'apps/mcp-stdio/package.json': pkg.version,
     'apps/zentao-fix-bug/package.json': json('apps/zentao-fix-bug/package.json').version,
     'data/workflow-guides.json': json('data/workflow-guides.json').version
   })

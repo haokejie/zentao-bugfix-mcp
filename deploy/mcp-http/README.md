@@ -2,12 +2,12 @@
 
 本目录只负责 `HTTP MCP + Admin Web` 容器发布方式。完整说明见 [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md)。以下命令均从仓库根目录执行。
 
-项目当前有两种正式打包方式：
+项目通过两个渠道发布。
 
-| 方式 | 发布物 | 说明 |
+| 渠道 | 发布物 | 说明 |
 | --- | --- | --- |
-| npm 包 | `apps/mcp-stdio` | 本地 AI 客户端通过 stdio 启动 `zentao-bugfix-mcp` |
-| Docker 镜像 | `apps/server` + `apps/admin-web` | 在线 MCP endpoint `/mcp` 和后台页面 `/` |
+| [GitHub Releases](https://github.com/haokejie/zentao-bugfix-mcp/releases) | 五个平台的原生程序和校验文件 | 本地 AI 客户端通过 stdio 启动 `zentao-bugfix-mcp` |
+| GHCR | `ghcr.io/haokejie/zentao-mcp-http` | 在线 MCP endpoint `/mcp` 和后台页面 `/` |
 
 Debug API 和 Debug Web 只用于本地开发，不打进当前容器镜像。
 

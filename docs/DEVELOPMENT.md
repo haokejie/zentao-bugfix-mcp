@@ -47,7 +47,7 @@ ${ZENTAO_BASE_URL}/api.php/v1
 | `apps/server/src/core/` | 配置、认证、禅道 REST、查询和写操作策略、归一化、附件流、错误和返回格式 |
 | `data/tools.json`、`apps/server/src/mcp.rs` | 工具元数据、JSON Schema、参数默认值、rmcp 注册和传输适配 |
 | `apps/server/src/http/` | Axum 路由、鉴权、Session、管理配置与日志、一次性附件票据、静态资源和本地调试 |
-| `apps/mcp-stdio`、`scripts/pack-stdio.mjs` | npm 启动入口和按平台打包 |
+| `apps/mcp-stdio`、`scripts/pack-stdio.mjs` | 供本地安装的 npm 启动入口和打包脚本 |
 | `apps/web`、`apps/admin-web` | 调试台和在线管理后台 |
 | `tests/` | TypeScript MCP SDK 客户端、模拟禅道、HTTP 和 Playwright 联调测试 |
 
@@ -207,6 +207,6 @@ type ToolEnvelope<T> = {
 
 ## 13. 发布规范
 
-`pnpm pack:stdio` 只打包 npm 启动脚本、显式选择的平台文件、清单、双语 README 和 `.env.example`。HTTP 发布前运行 `pnpm build:mcp-http`、`pnpm build:admin-web` 并验证容器。见[部署说明](DEPLOYMENT.md)。
+自动发布只使用 GitHub Releases 和 GHCR。`pnpm pack:stdio` 仅用于本地安装，打包版本取自根 `package.json`。HTTP 发布前运行 `pnpm build:mcp-http`、`pnpm build:admin-web` 并验证容器。见[部署说明](DEPLOYMENT.md)。
 
 修改自动发布逻辑时，运行 `node --test tests/release.test.mjs`、`actionlint .github/workflows/release.yml` 和 `shellcheck scripts/ci/*.sh`。使用[手动预演](DEPLOYMENT.md#5-github-actions-自动发布)验证真实 runner 和产物组合。
