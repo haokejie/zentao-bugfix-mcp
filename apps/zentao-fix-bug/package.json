@@ -1,6 +1,6 @@
 {
   "name": "@zentao-bugfix/zentao-fix-bug-skill",
-  "version": "0.1.4",
+  "version": "0.2.0-alpha.1",
   "description": "Codex skill package and workflow guide source for ZenTao Bug fixing",
   "private": true,
   "type": "module",

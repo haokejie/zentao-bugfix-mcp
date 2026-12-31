@@ -19,7 +19,7 @@
 - API catalog 重新生成命令：
 
 ```bash
-node packages/zentao-core/scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
+node scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
 ```
 
 ## 联调测试环境
@@ -30,14 +30,9 @@ node packages/zentao-core/scripts/extract-zentao-api-v1.mjs "/absolute/path/to/z
 
 ## 技术约定
 
-- Runtime 使用 Node.js 20+。
-- 语言使用 TypeScript，输出 ESM。
-- 包管理器使用 `pnpm`。
-- MCP 包位于 `packages/mcp`，打包使用 `tsup`，入口为 `packages/mcp/src/server.ts`，CLI 入口为 `packages/mcp/bin/cli.js`。
-- Debug HTTP 服务位于 `packages/mcp/src/http/debug-server.ts`，默认监听 `127.0.0.1:4321`，只用于本地开发和前端调试。
-- Web 前端位于 `apps/web`，使用 Vue 3 + Vite + TypeScript。
-- MCP SDK 使用 `@modelcontextprotocol/sdk`。
-- 参数校验使用 `zod`。
+- 开发、工具校验、测试和发布规范见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
+- 后端使用 Rust，入口为 `apps/server/src/main.rs`。stdio 和 Streamable HTTP 共享业务实现与工具定义。管理和调试接口独立运行。
+- Vue 前端、指南生成和独立 MCP 客户端测试使用 Node.js 与 pnpm。
 
 ## 工具设计
 
@@ -45,11 +40,11 @@ node packages/zentao-core/scripts/extract-zentao-api-v1.mjs "/absolute/path/to/z
 - 默认只读；通用 REST v1 写入必须开启 `ZENTAO_ALLOW_ALL_REST_WRITE`，场景写工具还必须有单独环境变量开关。
 - `zentao_call_api` 覆盖 catalog 中 135 条已实现 REST v1 route，不允许绕过写操作开关；缺 entry 的 7 条 route 只登记为 `MISSING` 并返回 `API_ROUTE_NOT_IMPLEMENTED`。
 - 附件只能写入 `ZENTAO_ATTACHMENT_DIR` 指定目录。
-- 真实 API 以 `<zentao-source-root>` 源码、`packages/zentao-core/data/zentao-api-v1-catalog.json` 和 `docs/ZENTAO_API_V1.md` 为准，不以页面演示文档为准。
+- 真实 API 以 `<zentao-source-root>` 源码、`data/zentao-api-v1-catalog.json` 和 `docs/ZENTAO_API_V1.md` 为准，不以页面演示文档为准。
 
 ## 修改要求
 
-- 修改工具行为前同步检查 `docs/REQUIREMENTS.md`、`docs/DEVELOPMENT.md`、`docs/TOOL_CONTRACT.md` 和 `packages/mcp/data/zentao-api-v1-catalog.json`。
+- 修改工具行为前同步检查 `docs/REQUIREMENTS.md`、`docs/DEVELOPMENT.md`、`docs/TOOL_CONTRACT.md` 和 `data/zentao-api-v1-catalog.json`。
 - 涉及架构重构、Vue/Vite 前端、Debug HTTP 服务或阶段任务时，同步检查并更新 `task/` 目录。
 - 不把生产、个人或其他非测试环境的禅道账号、密码、token 或真实附件写入仓库。
 - 不默认关闭 Bug、不默认指派 Bug、不默认解决 Bug。

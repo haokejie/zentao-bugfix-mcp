@@ -32,128 +32,19 @@ Use this package when an AI coding agent needs to read ZenTao Bugs, inspect sour
 | `zentao_confirm_bug` | Confirm a Bug through `POST /bugs/:id/confirm`. | Dry-run by default; real writes require `ZENTAO_ALLOW_CONFIRM_BUG=true` |
 | `zentao_resolve_bug` | Resolve a Bug through `POST /bugs/:id/resolve`. | Dry-run by default; real writes require `ZENTAO_ALLOW_RESOLVE_BUG=true` |
 
-## Architecture
+## Run the native executable
 
-The stdio package is intentionally thin. It owns the local process entry and MCP transport, while shared tool registration and ZenTao behavior live in workspace packages:
-
-```text
-AI MCP client
-  -> zentao-bugfix-mcp binary
-  -> apps/mcp-stdio/src/main.ts
-  -> @modelcontextprotocol/sdk StdioServerTransport
-  -> @zentao-bugfix/mcp-tools
-       createMcpServer()
-       registerTools()
-  -> @zentao-bugfix/zentao-core
-       ReloadableZentaoRuntime
-       ZentaoService
-       ZentaoClient
-       local REST v1 catalog
-       workflow guide data
-  -> ZenTao REST v1: ${ZENTAO_BASE_URL}/api.php/v1
-```
-
-Package boundaries:
-
-| Area | Location | Responsibility |
-| --- | --- | --- |
-| stdio MCP package | `apps/mcp-stdio` | Published npm package, CLI binary, stdio transport, smoke test |
-| MCP tool registration | `packages/mcp-tools` | MCP server creation, tool schemas, safe result envelope, tool call observer hook |
-| ZenTao core runtime | `packages/zentao-core` | Config loading, auth, REST v1 client, catalog lookup, normalizers, attachment handling, workflow guide lookup |
-| REST v1 catalog data | `packages/zentao-core/data/zentao-api-v1-catalog.json` | Generated route metadata from ZenTao 22.1 source |
-| HTTP MCP server | `apps/mcp-http` | Separate Streamable HTTP MCP deployment target |
-| Debug and web UI | `apps/debug-api`, `apps/web`, `apps/admin-web` | Local REST explorer, development UI, and online admin console |
-
-The stdio server does not directly implement business-specific code fixes. It exposes ZenTao context and controlled API access to the caller agent; the caller agent remains responsible for locating code, editing files, running tests, and committing changes in the target repository.
-
-## Install and Run
-
-Use with `npx`:
-
-```bash
-npx zentao-bugfix-mcp
-```
-
-Install globally:
-
-```bash
-npm install -g zentao-bugfix-mcp
-zentao-bugfix-mcp
-```
-
-Run from this workspace during development:
-
-```bash
-pnpm install
-pnpm build:stdio
-node apps/mcp-stdio/bin/zentao-bugfix-mcp.js
-```
-
-Run only this package:
-
-```bash
-pnpm --filter zentao-bugfix-mcp build
-pnpm --filter zentao-bugfix-mcp start
-```
-
-## MCP Client Configuration
-
-After global installation, call the bin directly:
+Use the path to the standalone Rust executable as the MCP command for the lowest process count. To use npm, install a tarball that contains your platform with `npm install -g ./zentao-bugfix-mcp-<version>.tgz`, then set the command to `zentao-bugfix-mcp`. No arguments are necessary.
 
 ```json
 {
   "mcpServers": {
-    "zentao-bugfix": {
-      "command": "zentao-bugfix-mcp",
+    "zenTao-mcp": {
+      "command": "/absolute/path/to/zentao-bugfix-mcp",
+      "args": [],
       "env": {
         "ZENTAO_BASE_URL": "https://zentao.example.com",
-        "ZENTAO_ACCOUNT": "your-account",
-        "ZENTAO_PASSWORD": "your-password",
-        "ZENTAO_TOKEN": "",
-        "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
-      }
-    }
-  }
-}
-```
-
-Some clients, such as ccs, require `type: "stdio"` and start the package through `npx`:
-
-```json
-{
-  "mcpServers": {
-    "zentao-bugfix": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["zentao-bugfix-mcp"],
-      "env": {
-        "ZENTAO_BASE_URL": "https://zentao.example.com",
-        "ZENTAO_ACCOUNT": "your-account",
-        "ZENTAO_PASSWORD": "your-password",
-        "ZENTAO_TOKEN": "",
-        "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
-      }
-    }
-  }
-}
-```
-
-All addresses and credentials in the examples are placeholders. Keep `ZENTAO_ALLOW_ALL_REST_WRITE=false` unless real non-GET calls are explicitly allowed in a controlled test environment.
-
-For local source development, point the client to the repository binary after building:
-
-```json
-{
-  "mcpServers": {
-    "zentao-bugfix": {
-      "command": "node",
-      "args": ["/absolute/path/to/zentao-bugfix-mcp/apps/mcp-stdio/bin/zentao-bugfix-mcp.js"],
-      "env": {
-        "ZENTAO_BASE_URL": "https://zentao.example.com",
-        "ZENTAO_ACCOUNT": "your-account",
-        "ZENTAO_PASSWORD": "your-password",
-        "ZENTAO_TOKEN": "",
-        "ZENTAO_ALLOW_ALL_REST_WRITE": "false"
+        "ZENTAO_TOKEN": "<token>"
       }
     }
   }
@@ -162,7 +53,7 @@ For local source development, point the client to the repository binary after bu
 
 ## Environment Variables
 
-The server reads `process.env` and does not load `.env` automatically. MCP clients should pass values through `env`; command-line runs can use `node --env-file=.env apps/mcp-stdio/bin/zentao-bugfix-mcp.js`.
+Pass variables through the host environment. The executable does not load `.env` automatically.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
@@ -176,7 +67,7 @@ The server reads `process.env` and does not load `.env` automatically. MCP clien
 | `ZENTAO_ALLOW_CONFIRM_BUG` | No | Enables real Bug confirm calls through `zentao_confirm_bug`. |
 | `ZENTAO_ALLOW_RESOLVE_BUG` | No | Enables real Bug resolve calls through `zentao_resolve_bug`. |
 | `ZENTAO_ALLOW_ALL_REST_WRITE` | No | Enables real non-GET calls through `zentao_call_api`. |
-| `ZENTAO_ATTACHMENT_DIR` | No | Directory for downloaded attachments. Defaults to `/tmp/zentao-bugfix-mcp`. |
+| `ZENTAO_ATTACHMENT_DIR` | No | Directory for downloaded attachments. Defaults to `<temp>/zentao-bugfix-mcp`. |
 
 Authentication order:
 
@@ -199,31 +90,4 @@ The default design is read-first and catalog-gated:
 - Attachment downloads are confined to `ZENTAO_ATTACHMENT_DIR`.
 - The server never defaults to resolving, closing, or assigning Bugs.
 
-## Development
-
-Useful commands from the workspace root:
-
-```bash
-pnpm typecheck
-pnpm build:stdio
-pnpm smoke:mcp
-pnpm pack:stdio
-```
-
-Useful commands inside this package:
-
-```bash
-pnpm build
-pnpm typecheck
-pnpm smoke
-```
-
-The smoke test starts the built stdio server and lists the tools exposed through MCP.
-
-## Related Documentation
-
-- [Workspace README](../../README.md)
-- [Deployment notes](../../docs/DEPLOYMENT.md)
-- [Development rules](../../docs/DEVELOPMENT.md)
-- [Tool contract](../../docs/TOOL_CONTRACT.md)
-- [Generated REST v1 catalog docs](../../docs/ZENTAO_API_V1.md)
+[Source and build instructions](https://github.com/haokejie/zentao-bugfix-mcp)

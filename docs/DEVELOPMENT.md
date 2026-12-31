@@ -7,7 +7,7 @@
 - 禅道源码目录只允许阅读和验证，不允许修改、格式化、重构、提交或写入任何文件。
 - MCP Server 只负责禅道访问、字段归一化、附件下载和安全回写，不负责修改业务代码仓库。
 - 工具数量保持克制，优先暴露稳定的场景工具和少量通用查询能力。
-- 所有外部输入必须用 `zod` 校验，所有工具输出必须使用统一 `ToolEnvelope`。
+- MCP 参数按 `data/tools.json` 校验，其他外部输入由对应入口校验，所有工具输出必须使用统一 `ToolEnvelope`。
 
 ## 2. 源码依据
 
@@ -39,55 +39,45 @@ ${ZENTAO_BASE_URL}/api.php/v1
 
 ## 3. 目录职责
 
+后端使用 Rust 1.95+、Cargo 和 `Cargo.lock`。`apps/server` 是唯一后端包，两个 Vue 应用、生成脚本和独立客户端测试由 pnpm 管理。
+
 | 路径 | 职责 |
 | --- | --- |
-| `apps/mcp-stdio/src/main.ts` | MCP stdio Server 启动入口 |
-| `apps/mcp-http/src/main.ts` | HTTP MCP Fastify 服务启动入口 |
-| `apps/mcp-http/src/app.ts` | HTTP MCP Fastify app 组装、路由和错误处理注册 |
-| `apps/mcp-http/src/routes/*` | HTTP MCP 的 `/mcp`、`/api/*`、`/files/download`、`/healthz` 和后台静态页面路由 |
-| `apps/mcp-http/src/http/*` | HTTP MCP 鉴权、CORS、错误响应、请求上下文和 raw response 辅助 |
-| `apps/mcp-http/src/services/*` | HTTP MCP 应用内服务，如下载票据和后台页面路径解析 |
-| `packages/zentao-core/src/config.ts` | 环境变量解析、默认值和开关 |
-| `packages/zentao-core/src/workflow-guides.ts` | 内置工作流指南读取，供 `zentao_get_workflow_guide` 使用 |
-| `packages/zentao-core/src/services/zentao-service.ts` | 禅道业务服务层，供 MCP tools 和 Debug HTTP 复用 |
-| `apps/debug-api/src/debug-server.ts` | 本地 Debug HTTP 服务，供 Web 前端调试调用 |
-| `packages/mcp-tools/src/tools/index.ts` | MCP tool 注册和工具级安全边界 |
-| `packages/zentao-core/src/zentao/client.ts` | 禅道 HTTP 调用、token、附件下载 |
-| `packages/zentao-core/src/zentao/catalog.ts` | 本地 API catalog 查询、路由匹配和路径插值 |
-| `packages/zentao-core/src/zentao/normalizers.ts` | 禅道返回字段归一化 |
-| `packages/zentao-core/src/utils/result.ts` | 统一返回格式和工具错误 |
-| `packages/zentao-core/src/types.ts` | 跨模块共享类型 |
-| `packages/zentao-core/scripts/extract-zentao-api-v1.mjs` | 从禅道源码生成 REST v1 catalog |
-| `packages/zentao-core/data/zentao-api-v1-catalog.json` | 当前可用 REST v1 catalog 数据 |
-| `packages/zentao-core/data/workflow-guides.json` | 从 `apps/zentao-fix-bug` 同步生成的 MCP 内置指南数据 |
-| `apps/web` | Vue/Vite 本地调试前端 |
-| `apps/zentao-fix-bug` | Codex skill app；`references/*.md` 是 workflow guide 源文件 |
-| `docs/TOOL_CONTRACT.md` | MCP tool 契约 |
+| `apps/server/src/main.rs` | 解析命令，按运行模式初始化 Tokio 和服务 |
+| `apps/server/src/core/` | 配置、认证、禅道 REST、查询和写操作策略、归一化、附件流、错误和返回格式 |
+| `data/tools.json`、`apps/server/src/mcp.rs` | 工具元数据、JSON Schema、参数默认值、rmcp 注册和传输适配 |
+| `apps/server/src/http/` | Axum 路由、鉴权、Session、管理配置与日志、一次性附件票据、静态资源和本地调试 |
+| `apps/mcp-stdio`、`scripts/pack-stdio.mjs` | npm 启动入口和按平台打包 |
+| `apps/web`、`apps/admin-web` | 调试台和在线管理后台 |
+| `tests/` | TypeScript MCP SDK 客户端、模拟禅道、HTTP 和 Playwright 联调测试 |
 
 ## 4. 运行入口与协议边界
 
-- 正式 MCP 服务只通过 `stdio` 暴露，入口为 `apps/mcp-stdio/bin/zentao-bugfix-mcp.js`、`pnpm start:mcp` 或开发态 `pnpm dev:mcp`。
-- 在线 MCP 服务通过 Streamable HTTP 暴露，入口为 `apps/mcp-http/bin/zentao-bugfix-mcp-http.js`、`pnpm start:mcp-http` 或开发态 `pnpm dev:mcp-http`，默认 endpoint 为 `/mcp`。
-- Debug HTTP 服务只用于本地开发和联调，入口为 `apps/debug-api/bin/zentao-bugfix-debug.js`、`pnpm dev:http` 或 `pnpm start:http`。
-- Debug HTTP 不是 MCP 协议实现，只是把同一套 `ZentaoService` 包装成本地 HTTP API，供 Vue/Vite 调试台和 curl/Postman 调试使用。
-- Web 前端只能调用 Debug HTTP，不能直接访问禅道，也不能保存禅道 token、Cookie 或密码。
-- 在线后台页面挂载在 `/`，后台管理 API 使用 `/api/*`，用于运行时配置、连接测试和请求日志；后台页面使用 `apps/admin-web`，技术栈为 Vue 3 + Vite + TypeScript + Naive UI。
+运行同一二进制时每次只选择一种模式。stdio 的 stdout 专用于 JSON-RPC，日志写入 stderr。工具发现和指南不访问禅道。
+
+| 模式 | 启动 | 接口 |
+| --- | --- | --- |
+| stdio | `pnpm dev:stdio` | 每条连接独立进程，客户端也可直接运行原生文件 |
+| http | `pnpm dev:mcp-http` | 默认 4333，提供 `/mcp`、`/healthz`、`/files/download`、`/api/*` 和管理页面 |
+| debug | `pnpm dev:debug-api` | 默认 4321，仅供本地 `apps/web` 调试，不注册管理或 MCP 路由 |
+
+两个 MCP 入口复用一个工具表和服务实现。Debug 在解析 HTTP 参数后复用同一套校验和业务方法。持久化与管理登录仅在 http 模式初始化。
 
 ## 5. REST v1 Catalog 生成规范
 
-`packages/zentao-core/data/zentao-api-v1-catalog.json` 和 `docs/ZENTAO_API_V1.md` 是生成物，不能手工维护。生成器不内置本机源码路径，必须使用以下任一方式指定源码目录。
+`data/zentao-api-v1-catalog.json` 和 `docs/ZENTAO_API_V1.md` 是生成物，不能手工维护。生成器不内置本机源码路径，必须使用以下任一方式指定源码目录。
 
 单次执行时传入命令参数：
 
 ```bash
-node packages/zentao-core/scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
+node scripts/extract-zentao-api-v1.mjs "/absolute/path/to/zentaopms"
 ```
 
 连续执行时设置环境变量：
 
 ```bash
 export ZENTAO_SOURCE_ROOT="/absolute/path/to/zentaopms"
-node packages/zentao-core/scripts/extract-zentao-api-v1.mjs
+node scripts/extract-zentao-api-v1.mjs
 ```
 
 - 同时提供时，命令参数优先于 `ZENTAO_SOURCE_ROOT`。
@@ -110,19 +100,19 @@ node packages/zentao-core/scripts/extract-zentao-api-v1.mjs
 - `responseShape`，用于说明返回是列表、对象还是成功消息，以及可优先读取的顶层字段。
 - `writeEffect`、`usageHints`，用于帮助 AI 判断接口效果、写入风险和调用前置数据来源。
 
-如果需要补充接口说明，优先增强 `packages/zentao-core/scripts/extract-zentao-api-v1.mjs` 的解析和推断规则，再重新生成。后续如果确实需要人工业务注释，应新增独立 annotation 数据层并在生成时合并，仍不要直接修改生成后的 JSON 或 Markdown。
+如果需要补充接口说明，优先增强 `scripts/extract-zentao-api-v1.mjs` 的解析和推断规则，再重新生成。后续如果确实需要人工业务注释，应新增独立 annotation 数据层并在生成时合并，仍不要直接修改生成后的 JSON 或 Markdown。
 
 ## 6. 新增或修改 Tool 流程
 
 1. 阅读 `docs/REQUIREMENTS.md` 和 `docs/TOOL_CONTRACT.md`，确认是否属于当前阶段范围。
 2. 只读方式阅读禅道源码，确认路由、entry、HTTP method、字段、权限和返回结构；不得修改禅道源码项目。
-3. 必要时重新生成 `packages/zentao-core/data/zentao-api-v1-catalog.json` 和 `docs/ZENTAO_API_V1.md`。
-4. 在 `packages/mcp-tools/src/tools/index.ts` 中注册 tool，名称必须使用 `zentao_*` 前缀。
-5. 输入 schema 必须使用 `zod`，不能直接信任 `unknown` 参数。
-6. 禅道请求逻辑优先放到 `packages/zentao-core/src/zentao/client.ts` 或独立模块，避免 tool handler 内堆复杂 HTTP 细节。
-7. 需要归一化字段时放到 `packages/zentao-core/src/zentao/normalizers.ts`，同时保留 `raw` 原始响应，避免丢失禅道部署差异。
+3. 必要时重新生成 `data/zentao-api-v1-catalog.json` 和 `docs/ZENTAO_API_V1.md`。
+4. 在 `data/tools.json` 中定义工具，在 `apps/server/src/core/service.rs` 中实现调用，名称必须使用 `zentao_*` 前缀。
+5. 用 JSON Schema Draft 7 声明类型、必填项、默认值和枚举。工具发现和运行时校验使用同一份定义。
+6. 禅道请求逻辑优先放到 `apps/server/src/core/client.rs` 或独立模块，避免 tool handler 内堆复杂 HTTP 细节。
+7. 需要归一化字段时放到 `apps/server/src/core/normalize.rs`，同时保留 `raw` 原始响应，避免丢失禅道部署差异。
 8. 更新 `docs/TOOL_CONTRACT.md`、`README.md` 和相关需求/计划文档。
-9. 如果修改 `apps/zentao-fix-bug` 的指南源文件，运行 `pnpm build:skill` 同步 `packages/zentao-core/data/workflow-guides.json`。
+9. 如果修改 `apps/zentao-fix-bug` 的指南源文件，运行 `pnpm build:skill` 同步 `data/workflow-guides.json`。
 10. 至少运行 `pnpm typecheck` 和 `pnpm build:mcp`。
 11. 能本地 smoke test 时，用 MCP SDK client 验证 `listTools` 和目标 tool 的 dry-run 或只读调用。
 
@@ -190,7 +180,7 @@ type ToolEnvelope<T> = {
 - 不把生产、个人或其他非测试环境的禅道账号、密码、token、真实附件、Cookie 或会话信息写入仓库。
 - `.env` 和 `.env.*` 默认忽略，只允许提交 `.env.example`。
 - 真实联调环境地址、账号、密码只写入本地 `.env` 或仓库根目录 `SENSITIVE.local.md`；文档与 `.env.example` 只保留占位符。
-- stdio MCP 附件只能写入 `ZENTAO_ATTACHMENT_DIR`，默认 `/tmp/zentao-bugfix-mcp`。
+- stdio MCP 附件只能写入 `ZENTAO_ATTACHMENT_DIR`，默认位于系统临时目录的 `zentao-bugfix-mcp` 子目录。
 - HTTP MCP 附件下载不能默认写入容器本地路径；应返回短期 `downloadUrl`，由 `GET /files/download?token=...` 实时代理 stream 给客户端。
 - 附件文件名必须清理，防止路径穿越和响应头注入。
 - 如果配置了 `ZENTAO_ALLOWED_PRODUCTS`、`ZENTAO_ALLOWED_PROJECTS` 或 `ZENTAO_ALLOWED_EXECUTIONS`，对应读取工具必须校验 allowlist。
@@ -210,34 +200,13 @@ type ToolEnvelope<T> = {
 
 ## 12. 验证规范
 
-基础验证：
-
-```bash
-pnpm typecheck
-pnpm build:skill
-pnpm build:mcp
-pnpm build:mcp-http
-pnpm build:admin-web
-pnpm build:web
-```
-
-MCP smoke test：
-
-```bash
-pnpm smoke:mcp
-```
-
-涉及真实禅道请求时，还需要验证：
-
-- `zentao_health_check` 能正确报告配置和认证状态。
-- 只读工具能读取一个受控产品、项目或执行下的 Bug。
-- 写工具在开关关闭时拒绝真实写入。
-- `dryRun=true` 时不访问写接口。
+- 安装前端和测试依赖用 `pnpm install --frozen-lockfile`。修改后端时运行 `cargo fmt --all --check`、`pnpm typecheck` 和 `pnpm build:mcp`。有 Clippy 时运行 `cargo clippy --workspace --all-targets --locked -- -D warnings`。
+- `pnpm test` 使用隔离配置运行 Rust 单测和客户端集成测试。`pnpm smoke:mcp` 检查 Release 产物的工具定义和离线指南。连接已启动的独立 HTTP 测试服务用 `pnpm smoke:mcp-http`。
+- `pnpm test:e2e` 需要 Playwright Chromium，并占用本机 4321 和 51739 端口。测试调试台、在线后台和 Rust 服务，仅模拟禅道上游。修改 Web 时另运行相应的 `pnpm build:web` 或 `pnpm build:admin-web`。
+- 真实联调先检查只读工具、写开关和 dry-run。真实写入须另有明确授权，禁止将真实响应作为测试样本。
 
 ## 13. 发布规范
 
-- MCP 发布包只包含 `bin`、`dist`、README、`.env.example` 以及构建后内联的 catalog 和 workflow guide 数据。
-- MCP 发布前运行 `pnpm build:mcp`。
-- HTTP MCP 发布前运行 `pnpm build:mcp-http`、`pnpm build:admin-web` 和 `pnpm docker:build:mcp-http`。
-- Web 发布前运行 `pnpm build:web`。
-- 不发布 `node_modules`、`dist` 以外的临时构建产物、真实环境变量或附件。
+`pnpm pack:stdio` 只打包 npm 启动脚本、显式选择的平台文件、清单、双语 README 和 `.env.example`。HTTP 发布前运行 `pnpm build:mcp-http`、`pnpm build:admin-web` 并验证容器。见[部署说明](DEPLOYMENT.md)。
+
+修改自动发布逻辑时，运行 `node --test tests/release.test.mjs`、`actionlint .github/workflows/release.yml` 和 `shellcheck scripts/ci/*.sh`。使用[手动预演](DEPLOYMENT.md#5-github-actions-自动发布)验证真实 runner 和产物组合。

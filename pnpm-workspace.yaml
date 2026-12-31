@@ -1,3 +1,5 @@
 packages:
-  - "packages/*"
-  - "apps/*"
+  - "apps/web"
+  - "apps/admin-web"
+  - "apps/mcp-stdio"
+  - "apps/zentao-fix-bug"

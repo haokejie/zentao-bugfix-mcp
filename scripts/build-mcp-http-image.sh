@@ -12,9 +12,9 @@ PLATFORM="${PLATFORM:-linux/amd64}"
 PLATFORM_ARCH="${PLATFORM##*/}"
 PACKAGE_VERSION="${IMAGE_VERSION:-${VERSION:-}}"
 if [[ -z "$PACKAGE_VERSION" ]]; then
-  PACKAGE_VERSION="$(node -e "process.stdout.write(require('./package.json').version || '')" 2>/dev/null || true)"
+  PACKAGE_VERSION="$(node -p "require('./package.json').version")"
 fi
-PACKAGE_VERSION="${PACKAGE_VERSION:-0.1.0}"
+: "${PACKAGE_VERSION:?Missing release version}"
 
 MODE="${1:-export}"
 IMAGE_NAME="${IMAGE_NAME:-zentao-mcp-http}"
@@ -41,7 +41,7 @@ Modes:
 
 Environment variables:
   IMAGE_NAME    Image name. Default: zentao-mcp-http
-  IMAGE_TAG     Image tag. Default: <package version>-<platform arch>, for example 0.1.0-amd64
+  IMAGE_TAG     Image tag. Default: <package version>-<platform arch>, for example 0.2.0-alpha.1-amd64
   IMAGE_VERSION Version used by default IMAGE_TAG. Default: package.json version
   PLATFORM      Build platform. Default: linux/amd64
   OUTPUT_DIR    Export directory. Default: dist-docker

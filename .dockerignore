@@ -18,3 +18,6 @@ SENSITIVE.local.md
 .codex/
 task
 docs
+
+target
+release
